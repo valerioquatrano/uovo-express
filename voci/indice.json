@@ -26,5 +26,12 @@
  "Scegli come proteggere l'uovo, poi premi VIA!": "e-scegli.mp3",
  "Aiuto, ho visto una padella!": "e-d1.mp3",
  "Io non volo, soffro il mal d'aria.": "e-d2.mp3",
- "Qualcuno ha visto il mio guscio?": "e-d3.mp3"
+ "Qualcuno ha visto il mio guscio?": "e-d3.mp3",
+ "Questo è un uovo. È molto fragile!": "e-i1.mp3",
+ "Se sbatte forte, si rompe.": "e-i2.mp3",
+ "Devi farlo arrivare tutto intero.": "e-i3.mp3",
+ "Scegli tu con che cosa proteggerlo.": "e-i4.mp3",
+ "Tocca un disegno, poi premi il tasto giallo.": "e-i5.mp3",
+ "Il colpo forte si chiama urto. Oggi lo studiamo.": "e-i6.mp3",
+ "Impari quale protezione serve per ogni urto.": "e-i7.mp3"
 }
