@@ -115,7 +115,10 @@ window.UovoVero=({THREE,RAPIER,MarchingCubes,scena,guscio_mat,dentro_mat,rosso_m
  function stringi(b,largo){const t=b.translation();if(!dentro(t,largo))return;b.setTranslation(t,true);const v=b.linvel();b.setLinvel({x:0,y:v.y,z:0},true)}
  /* ---------- il tempo ---------- */
  let giri=0;
- function avanza(dt){resto=Math.min(resto+dt,.06);while(resto>=PASSO){resto-=PASSO;
+ function avanza(dt){resto=Math.min(resto+dt,.06);let n=Math.floor(resto/PASSO);
+  /* la slitta va al suo posto un passettino alla volta: tutta nel primo, sui computer lenti sparava l'uovo fuori scena (27/12) */
+  const guidati=[];mondo.forEachRigidBody(b=>b.isKinematic()&&guidati.push([b,b.nextTranslation(),b.nextRotation()]));
+  while(resto>=PASSO){resto-=PASSO;const k=1/Math.max(1,n--);for(const[b,p,q]of guidati){const c=b.translation(),r=b.rotation(),s=r.x*q.x+r.y*q.y+r.z*q.z+r.w*q.w<0?-1:1,m={x:r.x+(q.x*s-r.x)*k,y:r.y+(q.y*s-r.y)*k,z:r.z+(q.z*s-r.z)*k,w:r.w+(q.w*s-r.w)*k},l=Math.hypot(m.x,m.y,m.z,m.w);b.setNextKinematicTranslation({x:c.x+(p.x-c.x)*k,y:c.y+(p.y-c.y)*k,z:c.z+(p.z-c.z)*k});b.setNextKinematicRotation({x:m.x/l,y:m.y/l,z:m.z/l,w:m.w/l})}
    for(const c of corpi)c.prima.copy(c.b.linvel());
    if(liquidi.length&&!(giri%4)&&!fermo_liq)coesione();giri++;
    mondo.step();
