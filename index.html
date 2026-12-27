@@ -45,8 +45,9 @@ button:active{transform:translateY(4px);box-shadow:0 2px 0 #17202e}
 .invita .p{animation:luce 1s infinite alternate}
 [hidden]{display:none!important}
 #bolla::after{content:'';position:absolute;left:var(--punta,50%);bottom:-30px;width:0;height:0;margin-left:-16px;border-style:solid;border-width:26px 16px 0 16px;border-color:#17202e transparent transparent transparent}
-#avvio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:rgba(10,16,28,.45)}#avvio[hidden]{display:none}
+#avvio{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:9vw;box-sizing:border-box;pointer-events:auto;background:transparent}#avvio[hidden]{display:none}
 #gioca{width:230px;height:230px;border-radius:50%;background:#ffd23f;border:9px solid #17202e;box-shadow:0 12px 0 #b98d00;font-size:40px;font-weight:800;color:#17202e;cursor:pointer;animation:invito 1s ease-in-out infinite alternate}#gioca b{display:block;font-size:80px;line-height:1}@keyframes invito{to{transform:scale(1.09)}}
+#gioca{width:200px;height:200px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
@@ -60,8 +61,11 @@ button:active{transform:translateY(4px);box-shadow:0 2px 0 #17202e}
  <div id="bolla" hidden></div>
  <div id="avvio" hidden><button id="gioca"><b>&#9654;</b>GIOCA</button></div>
 </div>
+<script src="uovo-vero.js"></script>
 <script type="module">
 import * as THREE from 'three';
+import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js';
+import {MarchingCubes} from 'three/addons/objects/MarchingCubes.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as copia} from 'three/addons/utils/SkeletonUtils.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
@@ -134,11 +138,11 @@ function guscio(par){const pt=[];for(let i=0;i<=64;i++){const p=punto(0,i/64*Mat
 const PROT={
  imbottitura:{nome:'Cuscini',costo:2,fa(G,l,top){
    const telaio=l.includes('elastici'),gab=l.includes('gabbia'),W=telaio?(gab?3.15:2.45):1.75,D=telaio?1.85:1.35,y1=telaio||gab?top-.34:top-.08;
-   const yc=telaio?top-.44:gab?top-.34:top-.06,q=gab?2.65:1.75;const g1=cuscino('stoffa',W,D,.5,V(0,yc-.06,0),telaio?0:.06,telaio||gab?0:.36,0,telaio?[q,top-(yc-.06)-.11]:null),g2=cuscino('stoffa',telaio?W-.14:W+.28,telaio?D-.1:D+.22,.34,V(telaio?0:.04,yc-(telaio||gab?.68:.64),-.04),telaio?0:-.12,telaio||gab?0:.12,0x9db8ec);G.add(g1,g2)}},
+   const yc=telaio?top-.44:gab?top-.46:top-.06,q=gab?2.65:1.75;const g1=cuscino('stoffa',W,D,.5,V(0,yc-.06,0),telaio?0:.06,telaio||gab?0:.36,0,telaio?[q,top-(yc-.06)-.2]:null),g2=cuscino('stoffa',telaio?W-.14:W+.28,telaio?D-.1:D+.22,.34,V(telaio?0:.04,yc-(telaio||gab?.54:.52),-.04),telaio?0:-.12,telaio||gab?0:.12,0x9db8ec);G.add(g1,g2)}},
  gabbia:{nome:'Cannucce',costo:2,fa(G){const v=vertici();
    for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)if(v[i].distanceTo(v[j])<RAGGIO_G*2.1)cannuccia(v[i],v[j],(i+j)%3,G);
    v.forEach(p=>mesh(new THREE.SphereGeometry(.085,12,10),grana(0xa8905c),p,G));
-   v.filter(p=>p.z<.3).forEach(p=>elastico(p,G));unisci(G)}},
+   v.filter(p=>p.z<-.3).forEach(p=>elastico(p,G));unisci(G)}},
  palloncini:{nome:'Palloncini',costo:2,fa(G){const col=[0xd81f1f,0x1f5fd0,0xf2b400,0x1f9e4a,0x9b2fc0],nodo=V(0,1.4,0),lattice=new Map();
    [[-1.3,3.75,0],[0,3.65,.55],[1.3,3.75,0],[-.65,5.2,-.3],[.65,5.2,-.3]].forEach((q,i)=>{const p=V(...q),pt=[[.02,-.78],[.1,-.74],[.24,-.62],[.45,-.38],[.58,-.08],[.62,.2],[.57,.46],[.42,.66],[.22,.77],[.001,.8]].map(w=>new THREE.Vector2(...w));
      const m=new THREE.MeshPhysicalMaterial({map:tinta(col[i]),roughness:.16,clearcoat:1,clearcoatRoughness:.06,transparent:true,opacity:.93,envMapIntensity:1.5});
@@ -187,7 +191,7 @@ const telaioLontano=(x,z,q)=>{const dx=Math.abs(x)-q,dz=Math.abs(z)-.9;return dx
 /* cuscino gonfio con la sua cucitura */
 function cuscino(stoffa,W,D,H,p,giro,conca,colore,schiaccia){const N=40,pos=[],uv=[],idx=[],orlo=[];
  const forma=(u,v,su)=>{const x=u*W*(1-.15*(1-v*v))*(1-.07*u*u*v*v),z=v*D*(1-.15*(1-u*u))*(1-.07*u*u*v*v);let h=H*Math.pow(Math.max(0,(1-u**4)*(1-v**4)),.42)*(1+.09*Math.sin(u*9+v*4)*Math.sin(v*7)+.13*Math.sin((u-v)*17)*Math.pow(Math.abs(u*v),1.5));if(su>0){h-=conca*Math.exp(-(u*u+v*v)*3.4);
-  if(schiaccia){const dist=telaioLontano(x,z,schiaccia[0]),dentro=Math.abs(x)<=schiaccia[0]&&Math.abs(z)<=.9,premo=dentro?1:Math.exp(-Math.pow(Math.max(0,dist-.75)/.35,2)),tetto=schiaccia[1];if(h>tetto)h-=(h-tetto)*premo}}return V(x,su*h*(su<0?.6:1),z)};
+  if(schiaccia){const dist=telaioLontano(x,z,schiaccia[0]),dentro=Math.abs(x)<=schiaccia[0]&&Math.abs(z)<=.9,premo=dentro?1:Math.exp(-Math.pow(Math.max(0,dist-.95)/.35,2)),tetto=schiaccia[1];if(h>tetto)h-=(h-tetto)*premo}}return V(x,su*h*(su<0?.6:1),z)};
  for(const su of[1,-1]){const b=pos.length/3;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=-Math.cos(i/N*Math.PI),v=-Math.cos(j/N*Math.PI),q=forma(u,v,su);pos.push(q.x,q.y,q.z);uv.push(u*W*.6,v*D*.6)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=b+j*(N+1)+i,c=a+N+1;su>0?idx.push(a,c,a+1,a+1,c,c+1):idx.push(a,a+1,c,a+1,c+1,c)}}
  for(let i=0;i<=N;i++)orlo.push(forma(-Math.cos(i/N*Math.PI),-1,1));for(let i=1;i<=N;i++)orlo.push(forma(1,-Math.cos(i/N*Math.PI),1));for(let i=1;i<=N;i++)orlo.push(forma(Math.cos(i/N*Math.PI),1,1));for(let i=1;i<N;i++)orlo.push(forma(-1,Math.cos(i/N*Math.PI),1));
@@ -231,7 +235,7 @@ function catapulta(par,p){const G=new THREE.Group();G.userData.oggetto=true;G.po
    const m=mesh(new THREE.CylinderGeometry(.14,.14,.34,16),ferro,V(x,.67,cz),G);m.rotation.x=Math.PI/2}
 }
  for(const x of[-2,0,2])trave(V(x,.8,-1),V(x,.8,1),.26);trave(V(.6,2.7,-1.15),V(.6,2.7,1.15),.26);
- trave(V(.9,.9,0),V(-1.9,3.6,0),.24);const fune=grana(0xb89a63);for(let i=0;i<5;i++){const a=mesh(new THREE.TorusGeometry(.2,.045,8,20),fune,V(.6,2.7,-.3+i*.15),G)}mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(-1.4,3.1,0),V(-1.9,1.4,0),V(-1.9,.85,0)),30,.04,8),fune,null,G);const cu=mesh(new THREE.SphereGeometry(.55,24,12,0,6.2832,1.57,1.57),leg,V(-2.1,3.95,0),G);cu.material=leg.clone();cu.material.side=THREE.DoubleSide;
+ const braccio=new THREE.Group();braccio.position.set(.9,.9,0);G.add(braccio);G.userData.braccio=braccio;const leva=trave(V(.9,.9,0),V(-1.9,3.6,0),.24);braccio.add(leva);leva.position.sub(braccio.position);const fune=grana(0xb89a63),corde=G.userData.corde=[];for(let i=0;i<5;i++){const a=mesh(new THREE.TorusGeometry(.2,.045,8,20),fune,V(.6,2.7,-.3+i*.15),G)}corde.push(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(-1.4,3.1,0),V(-1.9,1.4,0),V(-1.9,.85,0)),30,.04,8),fune,null,G));const cu=mesh(new THREE.SphereGeometry(.55,24,12,0,6.2832,1.57,1.57),leg,V(-2.1,3.95,0),G);cu.material=leg.clone();cu.material.side=THREE.DoubleSide;braccio.add(cu);cu.position.sub(braccio.position);
  G.rotation.y=.25;G.scale.setScalar(.82);return G}
 /* nel primo piano della frittata le cose grandi di lato resterebbero tagliate a meta */
 function di_lato(si,quale='sfondoScena'){mondo.traverse(o=>{if(o.userData[quale])o.visible=si})}
@@ -269,17 +273,26 @@ const LIVELLI=[
  {frase:'Cannonata sul ponte: un colpo duro!',serve:['imbottitura'],spunta:[3,.4],gettoni:2,pano:['simons_town_harbour',.39],sole:[10,22,8],appoggio:4,arrivo:V(2.6,3.4,2.6),dura:3.2,
   si:'Il cuscino si schiaccia e assorbe il colpo.',no:'Sul ponte duro serve qualcosa di morbido.',diag:'assorbe',
   async mondo(G){tavolato(G);
-   vero('cannon_01',G,{x:-13,z:-4,s:2,ry:Math.PI/2,senza:/ball/}).userData.sfondoScena=true;
-   for(const[n,o]of[['wine_barrel_01',{x:-1.9,z:-4,s:2.4}],['wooden_crate_01',{x:6.2,z:-8.4,s:3.2,ry:.1}],['wooden_crate_01',{x:9.2,z:-8.6,s:2.6,ry:-.3}],['wooden_crate_01',{x:7.8,z:-3,s:3,ry:.5}]])vero(n,G,o).userData.vicino=true},
-  cammino(t){return bez(V(-6.6,3.4,2),V(-1.5,13,2.2),this.arrivo,t)}},
+   this.cannone=vero('cannon_01',G,{x:-7.8,z:1.5,s:2,ry:Math.PI/2,senza:/ball/});
+   for(const[n,o]of[['wine_barrel_01',{x:-.5,z:-7,s:2.4}],['wooden_crate_01',{x:6.2,z:-8.4,s:3.2,ry:.1}],['wooden_crate_01',{x:9.2,z:-8.6,s:2.6,ry:-.3}],['wooden_crate_01',{x:7.8,z:-3,s:3,ry:.5}]])vero(n,G,o).userData.vicino=true},
+  casa:V(-3.2,0,2.6),volo:.95,meta(){return V(4.5,1.1,1.5)},da(){const b=new THREE.Box3().setFromObject(this.cannone);return V(b.max.x+1.6,b.max.y+.4,1.5)}},
  {frase:'Catapulta! Contro lo spigolo delle mura.',albume:0xe8e0c4,riflesso:.65,serve:['gabbia'],gettoni:2,pano:['quadrangle_sunny',.7],sole:[-7,17,14],appoggio:4,arrivo:V(1.4,3,1.6),dura:3,
-  si:'Le cannucce dividono il colpo in tanti pezzi.',no:'Lo spigolo buca: serve una gabbia rigida.',diag:'divide',
-  async mondo(G){vero('modular_fort_01',G,{x:8.2,z:-1,s:1.1,ry:MURO,solo:/wall_thick_end_01/});const cata=catapulta(G,V(-16.6,0,-11));cata.userData.sfondoScena=true;const oc=contatto(G,-16.6,-11,5,2.8,.25);oc.material=ombra.userData.materiale;oc.userData.di=cata;vero('modular_fort_01',G,{x:13,z:-4.5,s:1.1,ry:MURO-1.57,solo:/wall_thick_straight_01/});for(const o of[...G.children]){let muro=false;o.traverse(m=>{if(/wall_thick/.test(m.name))muro=true});if(muro)proietta(o,piede_umido(veste('mura',1,1,0xd8d4cc)))}/* ombra stretta lungo le due facce, proprio sulla base */for(const k of[contatto(G,6.9,1.1,6.4,1.2,-.88),contatto(G,13.2,-1.8,20,1.6,.68)])k.material=ombra.userData.materiale;this.via=new THREE.Group()},
-  cammino(t){return bez(V(-7,3,1.6),V(-2,13,1.6),this.arrivo,t)}},
- {frase:'Caduta altissima tra le rocce!',riflesso:.3,velato:true,albume:0xe2cf78,posa:[-3.5,.2],stretto:.42,spunta:[2.7,3.8],serve:['palloncini'],gettoni:2,pano:['rogland_overcast',.62],sole:[-8,24,12],appoggio:4,arrivo:V(0,3,3),dura:3.6,
+  si:'Le cannucce si piegano: l’uovo si ferma piano.',no:'Lo spigolo buca: serve una gabbia tutto intorno.',diag:'divide',
+  async mondo(G){vero('modular_fort_01',G,{x:8.2,z:-1,s:1.1,ry:MURO,solo:/wall_thick_end_01/});this.cata=catapulta(G,V(-7.7,0,-1));vero('modular_fort_01',G,{x:13,z:-4.5,s:1.1,ry:MURO-1.57,solo:/wall_thick_straight_01/});for(const o of[...G.children]){let muro=false;o.traverse(m=>{if(/wall_thick/.test(m.name))muro=true});if(muro)proietta(o,piede_umido(veste('mura',1,1,0xd8d4cc)))}/* ombra stretta lungo le due facce, proprio sulla base */for(const k of[contatto(G,13.2,-1.8,20,1.6,.68)])k.material=ombra.userData.materiale;this.via=new THREE.Group()},
+  casa:V(-2.2,0,1.6),volo:.72,da(){return V(-8.3,4.4,-1)},meta(){RAGGIO.set(V(-4,3.4,-1),V(1,0,0));const solidi=[];mondo.traverse(o=>o.isMesh&&!o.userData.aria&&!o.isInstancedMesh&&solidi.push(o));const h=RAGGIO.intersectObjects(solidi,false).find(h=>h.point.x>2);return h?h.point:V(6,3.4,-1)}},
+ {frase:'Caduta altissima tra le rocce!',riflesso:.3,velato:true,spunta:[-3,1],serve:['palloncini'],gettoni:2,pano:['rogland_overcast',.62],sole:[-8,24,12],fondo:-26,
   si:'I palloncini frenano la caduta: l\u2019uovo scende piano.',no:'Da così in alto serve aria che frena.',diag:'aria',
-  async mondo(G){this.via=new THREE.Group()},
-  cammino(t){return V(lerp(-6,0,t),lerp(14.4,this.arrivo.y,U.freno?1-(1-t)**1.6:t*t),lerp(1,3,t))}},
+  async mondo(G){const roccia=piede_umido(veste('roccia',1,1,0xfff2df)),buia=veste('roccia',1,1,0xc4b3a2);
+   const parete=(x,y,z,w,h,d,m,seme)=>{const g=new THREE.BoxGeometry(w,h,d,Math.ceil(w*.9),Math.ceil(h*.9),Math.ceil(d*.9)),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const px=p.getX(i),py=p.getY(i),pz=p.getZ(i);if(py>h/2-.01){if(seme===7)p.setY(i,py+Math.sin(px*.55)*.35+Math.sin(px*.21+1)*.5);continue}const n=Math.sin(py*.9+pz*.7+seme)*.5+Math.sin(py*.33+px*.6+seme*2)*.75+Math.sin(py*2.1+pz*1.9+px)*.16;p.setXYZ(i,px+n*(Math.abs(px)>w/2-.01?Math.sign(px)*.9:0),py+Math.sin(px*1.7+pz*2.3+py*.8)*.3+Math.sin(px*.6-pz*1.1+py*2.9)*.18,pz+n*(Math.abs(pz)>d/2-.01?Math.sign(pz)*.9:0))}
+    g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.position.set(x,y,z);const q=new THREE.Group();q.add(o);G.add(q);proietta(q,m);return q};
+   const F=this.fondo;
+   parete(-9.5,F/2,-1,14,-F,13,roccia,1);parete(15,F/2-2,-1,11,-F-4,13,roccia,4);parete(3,F/2-5,-10,38,-F-10,4,buia,7);
+   for(let i=0;i<16;i++){const x=-2+((i*37)%110)/10;let z=-6+((i*53)%100)/10;if(z>-1.8&&z<4.5)z-=5.4;vero(i%2?'boulder_01':'namaqualand_boulder_02',G,{x,z,y:F-.2,s:.6+((i*29)%10)/8,ry:i*1.7}).userData.sasso=true}
+   for(let i=0;i<18;i++){const sx=i%2,x=sx?8.8:-1.6,z=-4.6+(i>>1)*1.18;vero(i%3?'boulder_01':'namaqualand_boulder_02',G,{x:x+((i*7)%5-2)*.09,z,y:F-.35,s:.6+(i*5%7)/14,ry:i*2.3}).userData.sasso=true}
+   for(let i=0;i<22;i++){const x=-8+i*1.02+((i*7)%5)*.12;vero(i%2?'boulder_01':'namaqualand_boulder_02',G,{x,z:-8.7-((i*5)%3)*.5,y:-10.5+Math.sin(x*.55)*.35+Math.sin(x*.21+1)*.5,s:1+((i*29)%10)/9,ry:i*1.9}).userData.sasso=true}
+   parete(4,F-1,7,40,2,34,buia,2)},
+  casa:V(-3.8,0,1.5),volo:0,da(){return V(2.1,U.sotto+.8,1.5)},meta(){return V(1.5,this.fondo+1,1.5)},lancio(){return V(1.5,3.5,0)}},
  {frase:'Slitta sul ghiaccio: scosse senza fine!',slitta:true,serve:['elastici'],gettoni:2,pano:['snowy_field',.55],sole:[3,24,-3],appoggio:2.5,arrivo:V(4.5,2.2,2),dura:4,
   si:'Gli elastici tengono l\u2019uovo lontano dalle pareti.',no:'Tante scosse: l\u2019uovo va tenuto sospeso.',diag:'sospende',
   async mondo(G){const sl=new THREE.Group();G.add(sl);const legno=veste('legno',1,.22);
@@ -289,19 +302,18 @@ const LIVELLI=[
      for(const z of[-.9,.9]){const g=new THREE.BoxGeometry(1,.1,.24,90,1,1),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const u=clamp(p.getX(i)+.5,0,1),q=c.getPointAt(u),d=c.getTangentAt(u),y=p.getY(i);p.setXYZ(i,q.x-d.y*y,q.y+d.x*y,p.getZ(i)+z);uv.setXY(i,uv.getY(i),u*5)}g.computeVertexNormals();mesh(g,curva,null,sl);
       for(const x of[-1.4,0,1.4])mesh(new THREE.BoxGeometry(.18,.42,.18),legno,V(x,-.32,z),sl)}
      const orma=new THREE.Group();G.add(orma);this.orma=orma;{const o=new THREE.Mesh(new THREE.PlaneGeometry(7,4),ombra.userData.materiale);o.rotation.x=-Math.PI/2;o.position.set(.1,.03,0);o.userData.aria=true;orma.add(o);const t=new THREE.Mesh(new THREE.PlaneGeometry(6.6,3.4),SOTTO());t.rotation.x=-Math.PI/2;t.position.set(.1,.04,0);t.userData.aria=true;orma.add(t);}
-     this.via=sl;
-   for(const o of[vero('wooden_crate_01',G,{x:10,z:-4,y:-.02,s:2.6,ry:.6}),contatto(G,10,-3.9,3.4,2.3,.6),vero('wine_barrel_01',G,{x:-5,z:-9,y:-.02,s:2.4}),contatto(G,-5,-8.9,2.4,2.2,0)])o.userData.vicino=true},
-  cammino(t){const x=lerp(-12,4.5,t),salto=Math.abs(Math.sin(t*17))*1.5*(1-t),y=.59+U.sotto+salto;this.via.position.set(x,.59+salto,2);this.via.rotation.z=Math.sin(t*34)*.16*(1-t);this.via.userData.vola=salto>.05;this.orma.position.set(x,0,2);this.orma.updateMatrix();return V(x,y,2)}},
- {frase:'Il corriere pazzo: colpi di ogni tipo!',riflesso:.65,serve:['imbottitura','gabbia','elastici'],gettoni:6,spunta:[-5,-1.1],pano:['wide_street_01',.5],sole:[1,26,5],appoggio:2.5,arrivo:V(4,2.4,2.4),dura:5,
+     this.via=sl;const orlo=disegno(1024,128,x=>{x.fillStyle='#000';x.fillRect(0,0,1024,128);x.filter='blur(9px)';x.fillStyle='#fff';x.beginPath();x.moveTo(-20,30);for(let k=0;k<=1024;k+=16)x.lineTo(k,26+Math.sin(k*.021)*9+Math.sin(k*.077)*6);x.lineTo(1044,100);for(let k=1024;k>=0;k-=16)x.lineTo(k,102+Math.sin(k*.017+2)*10+Math.sin(k*.063)*6);x.closePath();x.fill()});const pista=new THREE.Mesh(new THREE.PlaneGeometry(44,7),new THREE.MeshPhysicalMaterial({color:0xdcebf5,roughness:.08,clearcoat:1,envMapIntensity:1.6,transparent:true,opacity:.34,alphaMap:orlo,depthWrite:false}));pista.rotation.x=-Math.PI/2;pista.position.set(0,.03,2);pista.receiveShadow=true;pista.userData.aria=true;{const g=new THREE.PlaneGeometry(62,22,186,66);g.rotateX(-Math.PI/2);g.translate(-3,0,2);const p=g.attributes.position,uv=g.attributes.uv,col=new Float32Array(p.count*4),liscio=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),t=Math.max(0,Math.min(1,(x+12)/11)),h=(3.6*(1-t)**2+.04)*liscio(-9,.4,z)*(1-liscio(3.6,12,z))*liscio(-27,-11,x)*(1+.07*Math.sin(x*.9+z*.4)*(1-liscio(-3,.6,z))+.04*Math.sin(x*2.3-z)*(1-liscio(-3,.6,z)));const grumi=(.07*Math.sin(x*3.1+z*2.3)*Math.sin(x*1.7-z*3.7)+.035*Math.sin(x*7.3-z*5.9))*liscio(.2,1,h)*(z<.6||z>3.4?1:0);p.setY(i,h-.02+grumi);uv.setXY(i,x*.4,z*.4);const om=.95+.05*Math.sin(x*1.3+z*2.1)*Math.sin(x*.5-z*.9);col.set([om,om,om*1.01,liscio(.0,.25,h)],i*4)}g.setAttribute('color',new THREE.BufferAttribute(col,4));g.computeVertexNormals();const bianco=veste('neve',1,1,0xb9c8e0);bianco.map=null;bianco.vertexColors=true;bianco.transparent=true;bianco.normalScale.set(.9,.9);const c=new THREE.Mesh(g,bianco);c.receiveShadow=true;const q=new THREE.Group();q.add(c);G.add(q)}
+   for(const o of[vero('wooden_crate_01',G,{x:-.5,z:-12,y:-.02,s:2.6,ry:.6}),contatto(G,-.5,-11.9,3.4,2.3,.6),vero('wine_barrel_01',G,{x:2.5,z:-15,y:-.02,s:2.4}),contatto(G,2.5,-14.9,2.4,2.2,0)])o.userData.vicino=true},
+  casa:V(-10,0,2),dura:9,volo:0,da(){return V(-10,4,2)},meta(){return V(4.5,1.6,2)}},
+ {frase:'Il corriere pazzo: colpi di ogni tipo!',riflesso:.65,serve:['imbottitura','gabbia','elastici'],gettoni:6,spunta:[-4.4,-3.2],pano:['wide_street_01',.5],sole:[1,26,5],appoggio:2.5,arrivo:V(4,2.4,2.4),dura:5,
   si:'Morbido, gabbia ed elastici: difeso da tutto.',no:'Il corriere picchia in tanti modi diversi.',diag:'divide',
   async mondo(G){
-   const m=new THREE.Group(),c=new THREE.Group();m.position.z=-8;c.position.x=7;c.userData.sfondoScena=true;m.add(c);G.add(m);const sotto=vero('cardboard_box_01',c,{x:.5,y:-.02,s:3.4}),sopra=vero('cardboard_box_01',c,{x:.5,y:1.5,s:2.6,ry:.12});c.updateWorldMatrix(true,true);sopra.position.y+=new THREE.Box3().setFromObject(sotto,true).max.y-new THREE.Box3().setFromObject(sopra,true).min.y+.004;
+   const m=new THREE.Group(),c=new THREE.Group();m.position.z=-15;c.position.x=7;c.userData.sfondoScena=true;m.add(c);G.add(m);const sotto=vero('cardboard_box_01',c,{x:.5,y:-.02,s:3.4}),sopra=vero('cardboard_box_01',c,{x:.5,y:1.5,s:2.6,ry:.12});c.updateWorldMatrix(true,true);sopra.position.y+=new THREE.Box3().setFromObject(sotto,true).max.y-new THREE.Box3().setFromObject(sopra,true).min.y+.004;
    {const b=new THREE.Box3().setFromObject(sotto,true),q=b.getSize(V()),o=b.getCenter(V()).sub(c.getWorldPosition(V()));contatto(c,o.x,o.z,q.x*1.7,q.z*1.9,0)}
    this.via=m},
-  cammino(t){this.via.position.set(lerp(-14,-2,Math.min(1,t/.5)),Math.abs(Math.sin(t*40))*.15,1);if(t<.5)return V(this.via.position.x-1,3.6+Math.abs(Math.sin(t*25))*.5,1);
-   const k=(t-.5)/.5,salti=Math.abs(Math.sin(k*Math.PI*3))*(1-k)*5;return V(lerp(-6,4,k),lerp(3.6,this.arrivo.y,k)+salti,lerp(1,2.4,k))}}
+  casa:V(-4,0,2),volo:.7,da(){return V(-7,3,1)},meta(){return V(7.4,3,-8)}}
 ];
-
+for(const L of LIVELLI){L.cammino=function(t){const a=V(this.casa.x,this.casa.y+1.1,this.casa.z),b=this.arrivo||a;return bez(a,V((a.x+b.x)/2,Math.max(a.y,b.y)+5,(a.z+b.z)/2),b,t)}}
 /* ---------- suoni e voci (file registrati con ElevenLabs; senza file si resta zitti) ---------- */
 const HOME_URL='/giochi-junior/';   /* la casetta in alto la mette ej.js */
 let MUTO=false,parlante=null,sveglio=false;
@@ -309,7 +321,7 @@ const musica=new Audio('suoni/musica.mp3');musica.loop=true;musica.volume=.12;
 function suono(n,v=.55){if(MUTO||!sveglio)return;const a=new Audio('suoni/'+n+'.mp3');a.volume=v;a.play().catch(()=>{})}
 /* una voce alla volta, mai tagliata: il nome di un pezzo si dice solo se tutti tacciono, le frasi aspettano il loro turno */
 let inCoda=null;
-function voce(n,breve){if(!n||MUTO||!sveglio)return;if(parlante){if(!breve)inCoda=n;return}const a=parlante=new Audio('voci/e-'+n+'.mp3');musica.volume=.05;
+function voce(n,breve){if(!n||MUTO||!sveglio)return;if(parlante){if(!breve)inCoda=n;return}const a=parlante=new Audio('voci/e-'+(/^i[1-7]$/.test(n)?'u':'')+n+'.mp3');musica.volume=.05;
  const poi=()=>{if(parlante!==a)return;parlante=null;musica.volume=.12;const c=inCoda;inCoda=null;voce(c)};a.onended=a.onerror=poi;a.play().catch(poi)}
 const ICONA_AUDIO=m=>`<svg viewBox="0 0 40 40"><path d="M5 15h7l10-9v28l-10-9H5z" fill="#17202e"/>${m?'<path d="M26 14l11 12M37 14L26 26" stroke="#d5241a" stroke-width="4" fill="none"/>':'<path d="M27 13q6 7 0 14M31 8q11 12 0 24" stroke="#17202e" stroke-width="3.5" fill="none"/>'}</svg>`;
 $('#muto').innerHTML=ICONA_AUDIO(false);
@@ -326,7 +338,7 @@ function vestito(che){const G=new THREE.Group();guscio(G);const nero=new THREE.M
  else if(che==='sub'){occhiali(new THREE.MeshStandardMaterial({map:tinta(0x1f6fb8),roughness:.3}),.27,.07);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(.03,-.2,.95),V(.45,-.3,.88),V(.8,0,.6),V(.9,.75,.25),V(.82,1.15,.15)]),30,.06,10),nero,null,G)}
  else occhiali(nero,.23,.035);
  G.traverse(o=>{o.castShadow=o.receiveShadow=false;o.userData.aria=true});return G}
-function affaccia(){if(intruso)return;const[id,frase,che]=DISTRAZIONI[chi++%3];const G=vestito(che);G.traverse(o=>{o.castShadow=!!o.isMesh});const q=LIVELLI[liv].cammino(0),[ix,iz]=LIVELLI[liv].spunta||[4.5,1],x=q.x+ix,z=q.z+iz,y=quota(x,z,(LIVELLI[liv].slitta?1:LIVELLI[liv].posto+1.5));S.add(G);const om=contatto(S,x,z,2.3,1.7,0);om.position.y=y+.02;intruso={G,om,x,y,z,t:T,id,frase,detto:false}}
+function affaccia(){if(intruso)return;const[id,frase,che]=DISTRAZIONI[chi++%3];const G=vestito(che);G.traverse(o=>{o.castShadow=!!o.isMesh});const q=LIVELLI[liv].cammino(0),[ix,iz]=LIVELLI[liv].spunta||[4.5,1],x=q.x+ix,z=q.z+iz,y=quota(x,z,(LIVELLI[liv].slitta?1:LIVELLI[liv].posto+1.5));S.add(G);const om=contatto(S,x,z,2.3,1.7,0);om.position.y=y+.02;if(LIVELLI[liv].slitta){om.geometry=new THREE.PlaneGeometry(2.3,1.7,24,1);const P=om.geometry.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,neve(x+P.getX(i))-neve(x)+.04)}intruso={G,om,x,y,z,t:T,id,frase,detto:false}}
 function muovi_intruso(){if(fase!=='officina'||liv===2||presenta||!$('#avvio').hidden){if(intruso)via_intruso();return}
  if(!intruso){if(T>prossimo&&T-tMeta>3)affaccia();return}
  const k=T-intruso.t,dentro=clamp(Math.min(k/.35,(4.2-k)/.35),0,1),G=intruso.G;
@@ -344,83 +356,15 @@ window.PREMIAZIONE=b=>{if($('#premio'))return true;const d=document.createElemen
 /* ---------- gioco ---------- */
 let liv=clamp(+localStorage.getItem('uovo-liv')||0,0,LIVELLI.length-1), scelte=[], fase='officina', T=0, mondo=new THREE.Group(), effetti=new THREE.Group(), U=uovo(), t0=0, scossa=0, giro=0;
 S.add(mondo,effetti,U.G);
-const RAGGIO=new THREE.Raycaster();
 function quota(x,z,y0){RAGGIO.set(V(x,y0,z),V(0,-1,0));const solidi=[];mondo.traverse(o=>{if(o.isMesh&&!o.userData.aria){for(let q=o;q;q=q.parent)if(!q.visible)return;solidi.push(o)}});solidi.push(terreno);const h=RAGGIO.intersectObjects(solidi,false)[0];return h?h.point.y:0}
-/* albume: un corpo solo, alto attorno al tuorlo, sottile fuori, col bordo rialzato; tuorlo: cupola morbida */
-function pozza(c,r,alto,mat,fase,cupola){const N=144,C=40,pos=[],uv=[],idx=[],lobo=(a,x,w)=>Math.exp(-((Math.atan2(Math.sin(a-x),Math.cos(a-x))/w)**2));
- for(let j=0;j<=C;j++)for(let i=0;i<=N;i++){const a=i/N*6.2832,k=j/C,onda=cupola?1+.05*Math.sin(a*2+fase)+.03*Math.sin(a*3):1+.12*Math.sin(a*2+fase+liv)+.09*Math.sin(a*3+fase*2+liv*2)+.05*Math.sin(a*5+liv*3)+.025*Math.sin(a*9+1)+.022*Math.sin(a*17+fase*3)+.014*Math.sin(a*29+liv)+.3*lobo(a,.5+liv*1.3,.45)+.22*lobo(a,3.3+liv*.7,.5),q=r*(k*onda);
-  const h=cupola?Math.sqrt(Math.max(0,1-k*k)):Math.max(0,1-k**9)*.3+.6*Math.max(0,1-k*k*1.7);
-  pos.push(Math.cos(a)*q,alto*h,Math.sin(a)*q);uv.push(i/N,k)}
- for(let j=0;j<C;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;idx.push(a,a+1,b,a+1,b+1,b)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
- const o=mesh(g,mat,c,effetti);o.castShadow=false;o.userData.spande=true;o.scale.setScalar(.45);return o}
-/* albume crudo: velo chiaro che lascia vedere sotto, riflessi netti di cosa bagnata, orlo lucido (niente sfocature) */
-/* grana dell'albume: chiazze lievi e bollicine, increspa anche i riflessi */
-const GRANA=()=>GRANA.t??=disegno(256,256,x=>{x.fillStyle='#e8e8e8';x.fillRect(0,0,256,256);for(let i=0;i<260;i++){x.fillStyle=i%3?'#ffffff55':'#b8b8b855';x.beginPath();x.arc((i*97+i*i*5)%256,(i*59+i*i*11)%256,i%23?2+i%7:14,0,7);x.fill()}});
-const liquido=(c,op)=>new THREE.MeshStandardMaterial({color:c,map:GRANA(),bumpMap:GRANA(),bumpScale:.25,transparent:true,opacity:op,roughness:.12,depthWrite:false});
-const lucido=(f=1)=>new THREE.MeshPhysicalMaterial({color:0x000000,map:GRANA(),bumpMap:GRANA(),bumpScale:.35,transparent:true,blending:THREE.AdditiveBlending,roughness:.05,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:.8*f*(LIVELLI[liv].riflesso||1),specularIntensity:.7*(LIVELLI[liv].riflesso||1),depthWrite:false});
-/* spesso attorno al tuorlo, quasi niente prima dell'orlo: non una lastra tutta uguale */
-const VELO=()=>{if(!VELO.t){VELO.t=disegno(8,256,x=>{const g=x.createLinearGradient(0,256,0,0);for(const[k,v]of[[0,255],[.45,215],[.72,110],[.9,75],[.97,200],[1,90]]){g.addColorStop(k,`rgb(${v},${v},${v})`)}x.fillStyle=g;x.fillRect(0,0,8,256)});VELO.t.colorSpace=THREE.NoColorSpace}return VELO.t};
-function albume(c,r,alto,fase,sx,sz,colore){const tinta_t=new THREE.MeshBasicMaterial({map:GRANA(),vertexColors:true,blending:THREE.MultiplyBlending,premultipliedAlpha:true,transparent:true,depthWrite:false,toneMapped:false});
- const o=pozza(c,r,alto,tinta_t,fase);o.geometry.scale(sx,1,sz);
- /* come nella foto di un uovo vero: pozza piatta, orlo tondo, riga scura sul bordo, lama di luce appena dentro, il terreno si vede attraverso */
- const p=o.geometry.attributes.position,N=144,n=p.count,T=new Float32Array(n*3),L=new Float32Array(n*3),base=new THREE.Color(colore),liscio=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},sol=Math.atan2(sole.position.z,sole.position.x),rf=LIVELLI[liv].riflesso||1;
- for(let j=0;j<=40;j++)for(let i=0;i<=N;i++){const q=j*(N+1)+i,k=j/40,a=i/N*6.2832,e=Math.min(1,(1-k)/.13),tondo=Math.sqrt(Math.max(0,1-(1-e)*(1-e))),chiazza=.5+.5*Math.sin(a*3+k*9+fase)*Math.sin(a*5-k*14);
-  p.setY(q,alto*tondo*(.75+.25*(1-liscio(.3,.75,k))+.08*chiazza));
-  const riga=liscio(.86,.96,k)*(1-liscio(.985,1,k)),dentro=1-liscio(.9,1,k),denso=1-liscio(.3,.62,k+.06*Math.sin(a*4+fase));
-  const col=new THREE.Color(1,1,1).lerp(base,.5*dentro+.28*denso).multiplyScalar(1-.42*riga-.07*dentro);T.set([col.r,col.g,col.b],q*3);
-  const lama=Math.exp(-(((k-.85)/.028)**2))*Math.pow(Math.max(0,-Math.cos(a-sol)),2)*.3*(.3+.7*Math.pow(Math.max(0,Math.sin(a*7+fase)*Math.sin(a*3+1)+.4),1))+Math.exp(-(((k-.955)/.022)**2))*Math.pow(Math.max(0,Math.cos(a-sol)),3)*.28*Math.max(0,Math.sin(a*11+fase)*.6+.55),v=(lama+.022*dentro+.03*denso*chiazza)*(.55+.45*rf);L.set([v,v*.98,v*.9],q*3)}
- o.geometry.setAttribute('color',new THREE.BufferAttribute(T,3));o.geometry.computeVertexNormals();
- const g2=o.geometry.clone();g2.setAttribute('color',new THREE.BufferAttribute(L,3));
- const luce=mesh(g2,new THREE.MeshBasicMaterial({map:GRANA(),vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),null,o);luce.castShadow=false;luce.renderOrder=2;
- const specchio=mesh(o.geometry,lucido(.7),null,o);specchio.castShadow=false;specchio.renderOrder=3;o.renderOrder=1;
- o.position.y+=.02;if(LIVELLI[liv].velato){const bianco=mesh(o.geometry,new THREE.MeshPhysicalMaterial({color:0xfff6dc,roughness:.18,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.78,alphaMap:VELO(),depthWrite:false,envMapIntensity:.45,emissive:0x6b6142}),null,o);bianco.castShadow=false}if(LIVELLI[liv].bagna){luce.material.color.setScalar(1.1);const velo=mesh(o.geometry,new THREE.MeshBasicMaterial({color:0xffd76a,alphaMap:VELO(),transparent:true,opacity:.16,depthWrite:false}),null,o);velo.castShadow=false}
- return o}
-const sfuma=()=>disegno(4,128,x=>{const g=x.createLinearGradient(0,0,0,128);/* il centro e' in fondo alla tela */g.addColorStop(0,'#808080');g.addColorStop(.09,'#fff');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,4,128)});
-/* il terreno bagnato sotto l'albume */
-function bagnato(c,r){const m=new THREE.Mesh(new THREE.PlaneGeometry(r*3,r*2.8),ombra.userData.materiale);m.rotation.x=-Math.PI/2;m.position.copy(c);m.userData.aria=true;m.userData.spande=true;effetti.add(m)}
 const rosso_uovo=()=>new THREE.MeshPhysicalMaterial({map:disegno(256,256,x=>{const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#f7a206');g.addColorStop(1,'#d96400');x.fillStyle=g;x.fillRect(0,0,256,256);for(let i=0;i<420;i++){x.fillStyle=['#ffc63a30','#c4520028','#ffdf7a22'][i%3];x.beginPath();x.ellipse((i*83+i*i*7)%256,(i*47+i*i*13)%256,2+i%9,1+i%4,i,0,7);x.fill()}}),bumpMap:GRANA(),bumpScale:.12,roughness:.2,clearcoat:1,clearcoatRoughness:.02,emissive:0x5a2200,emissiveIntensity:.18,envMapIntensity:.6});
-/* un pezzo di guscio: calotta dal polo, con spessore e bordo rotto */
-function coccio(sopra,ampio,N=96,C=14){const bordo=[],pos=[],uv=[],idx=[],f1=Math.random()*6.3,f2=Math.random()*6.3,f3=Math.random()*6.3;
- for(let i=0;i<N;i++){const t=i/N*6.2832;bordo.push(ampio*(1+.09*Math.sin(t*3+f1)+.06*Math.sin(t*7+f2)+.035*Math.sin(t*13+f3)+(Math.random()-.5)*.05))}
- for(let j=0;j<=C;j++)for(let i=0;i<=N;i++){const k=j/C,f=i/N*6.2832,h=sopra?Math.PI-bordo[i%N]*k:bordo[i%N]*k,p=punto(f,h);pos.push(p.x,p.y,p.z);uv.push(f/6.2832,h/Math.PI)}
- for(let j=0;j<C;j++)for(let i=0;i<N;i++){const q=j*(N+1)+i,r=q+N+1;idx.push(q,q+1,r,q+1,r+1,r)}
- const c=V(0,sopra?.75:-.75,0),fa=(p,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(i);g.translate(-c.x,-c.y,-c.z);g.computeVertexNormals();return g};
- const gira=ix=>{const o=[...ix];for(let i=0;i<o.length;i+=3)[o[i+1],o[i+2]]=[o[i+2],o[i+1]];return o};
- let fuori=fa(pos,idx),verso=idx;const n=fuori.attributes.normal,m0=(C>>1)*(N+1);if(n.getX(m0)*c.x+n.getY(m0)*c.y+n.getZ(m0)*c.z<0){verso=gira(idx);fuori=fa(pos,verso)}
- const dentroP=pos.map((v,i)=>v*(i%3===1?.972:.965)),dentro=fa(dentroP,gira(verso));
- const op=[],oi=[];for(let i=0;i<=N;i++){const q=(C*(N+1)+i)*3;op.push(pos[q],pos[q+1],pos[q+2],dentroP[q],dentroP[q+1],dentroP[q+2])}for(let i=0;i<N;i++){const q=i*2;oi.push(q,q+1,q+2,q+1,q+3,q+2)}
- const orlo=new THREE.BufferGeometry();orlo.setAttribute('position',new THREE.Float32BufferAttribute(op,3));const ou=[];for(let i=0;i<op.length/3;i++)ou.push(i/8,i%2);orlo.setAttribute('uv',new THREE.Float32BufferAttribute(ou,2));orlo.setIndex(oi);orlo.translate(-c.x,-c.y,-c.z);orlo.computeVertexNormals();
- const m=mesh(fuori,pelle(),null,effetti);mesh(dentro,DENTRO(),null,m);const om=coccio.om??=Object.assign(DENTRO().clone(),{side:THREE.DoubleSide});mesh(orlo,om,null,m);
- const su=-1,posa=new THREE.Quaternion().setFromUnitVectors(c.clone().normalize(),V(0,su,0));posa.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.random()*6.28)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,.4).normalize(),(Math.random()<.5?-1:1)*(.34+Math.random()*.16)));
- const tmp=fuori.clone().applyQuaternion(posa);tmp.computeBoundingBox();m.userData.posa=posa;m.userData.largo=.6;m.userData.piede=-tmp.boundingBox.min.y+.012;return m}
-/* lo schizzo: pezzetti di guscio e gocce di tuorlo partono in aria e restano dove cadono */
-const GOCCIA=()=>GOCCIA.g??=(()=>{const g=new THREE.SphereGeometry(1,16,12),p=g.attributes.position,v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);v.multiplyScalar(1+.07*Math.sin(v.x*3+v.z*2)+.05*Math.sin(v.z*4-v.x));p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g})();
-/* la scheggia e' un coccio in piccolo: ha spessore e bordo rotto, e si corica sulla sua cupola */
-function scheggia(){const fondo=liv===2,m=coccio(false,(fondo?.82:.5)+Math.random()*.16,28,5),k=(fondo?.38:.5)+Math.random()*.14;m.scale.setScalar(k);return[m,m.userData.posa,m.userData.piede*k]}
-function schizzo(c0){const rosso=schizzo.r??=rosso_uovo(),L=LIVELLI[liv],poco=L.slitta?.7:liv===2?.82:1;
- /* a terra ogni pezzo ha il suo posto, scelto a mano: gusci e schizzi staccati tra loro, dai due mezzi gusci e dall'albume, mai in fila.
-    Coppie [x,z] dal punto dello schianto; sulla slitta ci sta solo quello che entra nelle assi */
- const G=L.slitta?[[-.95,.62],[1.2,.86]]:liv===2?[[-.95,1.8],[.6,2.2]]:[[-3.45,1.05],[-2.55,1.5],[-.2,2.9],[.45,2.35],[3.15,.35],[.1,-1.7]];
- /* le gocce di tuorlo restano vicino al tuorlo, dentro l'albume: lontane sembrano biglie */
- const T=L.slitta?[[-.05,.45],[-.4,-.35]]:[[-.6,.3],[-.25,.55],[.4,.5],[.65,.15],[.45,-.4],[-.45,-.35]];
- const posti=(l)=>l.filter(([x])=>liv!==4||x<2.6).map(([x,z])=>[c0.x+x,c0.z+z]);   /* a destra del corriere atterrano i cuscini */
- const getta=(m,posa,piede,q,alto,schiaccia,i)=>{const[x,z]=q;m.userData.getto={da:V(c0.x,c0.y+.6,c0.z),a:V(x,(L.slitta?c0.y:quota(x,z,c0.y+1.6))+piede+.012,z),verso:Math.atan2(z-c0.z,x-c0.x)+(Math.random()-.5)*1.8,posa,alto:alto*(.6+Math.random()*.7),dur:.5+Math.random()*.3,giro:V(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),schiaccia,i,grande:m.scale.x};m.position.copy(m.userData.getto.da)};
- posti(G).forEach((q,i)=>{const[m,posa,piede]=scheggia();getta(m,posa,piede,q,1.5,false,i);/* l'ombra sporge dal guscio, se no sembra un ritaglio */const o=contatto(effetti,q[0],q[1],m.scale.x*1.9,m.scale.x*1.55,0);o.position.y=m.userData.getto.a.y-piede+.008;o.visible=false;m.userData.getto.om=o});
-posti(T).forEach((q,i)=>{const r=.05+Math.random()**2*.05;const m=mesh(GOCCIA(),rosso,null,effetti);m.scale.setScalar(r);m.castShadow=false;m.userData.aria=true;getta(m,new THREE.Quaternion(),r*.14,q,.6,true,i);const o=contatto(effetti,q[0],q[1],r*3.2,r*2.8,0);o.position.y=m.userData.getto.a.y-r*.14-.004;o.visible=false;o.material=ombra.userData.materiale;m.userData.getto.om=o})}
-/* il volo di schegge e gocce, k = secondi dalla rottura */
-function vola(k){for(const o of effetti.children){const f=o.userData.getto;if(!f)continue;const u=clamp(k/f.dur,0,1);o.position.lerpVectors(f.da,f.a,u);o.position.y+=4*f.alto*u*(1-u);if(f.schiaccia&&u<1)o.geometry=GOCCIA();
- if(f.om)f.om.visible=u>=1&&!f.schiaccia;
- /* il tuorlo schizza in aria a gocce tonde e a terra sparisce subito: restano gusci, tuorlo e albume */
- if(f.schiaccia)o.visible=u<1;
- if(u<1){o.quaternion.setFromAxisAngle(f.giro,k*14).multiply(f.posa);if(f.schiaccia)o.scale.setScalar(f.grande)}else o.quaternion.copy(f.posa)}}
-function rompi(c0){const caso=Math.random;let seme=20241224+liv*97;Math.random=()=>(seme=(seme*16807)%2147483647)/2147483647;try{rompi_qui(c0)}finally{Math.random=caso}}
-function rompi_qui(c0){
- const lancio=(m,x,z,spinta,su)=>{x*=poco;z*=poco;m.position.set(c0.x+x*.5,c0.y+m.userData.piede+.4,c0.z+z*.5);m.quaternion.copy(m.userData.posa).slerp(new THREE.Quaternion(),.4);m.userData.v=V(x*spinta,su,z*spinta);m.userData.terra=poco<1?c0.y:undefined};
- const poco=LIVELLI[liv].slitta?.7:liv===2?.82:1;
- const sl=LIVELLI[liv].slitta;bagnato(c0.clone().add(V(.06,.008,.08)),.6*poco);if(LIVELLI[liv].slitta){const v=pozza(c0.clone().add(V(0,.008,0)),.98*poco,.03,liquido(0xfff0b4,.42),1.3);v.geometry.scale(1.2,1,1.05);v.userData.aria=true}albume(c0.clone().add(V(0,.014,0)),1.12*poco,sl?.07:.085,1.3,sl?1.22:1,sl?1.05:1,0xe2cf78);pozza(c0.clone().add(V(.12,(sl?.07:.085)-.03,.14)),.5*(poco<1?.85:1),.2,rosso_uovo(),4.1,true);
- lancio(coccio(false,1.45),-1.8,-.45,1.6,1.3);lancio(coccio(true,1.08),1.85,-.2,1.6,1.5);
- schizzo(c0);}
+const RAGGIO=new THREE.Raycaster();
+const SOTTO=()=>SOTTO.m??=new THREE.MeshBasicMaterial({map:disegno(128,128,x=>{x.filter='blur(11px)';x.fillStyle='rgba(0,0,0,.66)';x.beginPath();x.roundRect(24,24,80,80,30);x.fill()}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+const ombra=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:disegno(128,128,x=>{const g=x.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.6,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128)}),transparent:true,depthWrite:false}));
+ombra.rotation.x=-Math.PI/2;S.add(ombra);ombra.userData.materiale=ombra.material;ombra.material=ombra.material.clone();
+const GRANA=()=>GRANA.t??=disegno(256,256,x=>{x.fillStyle='#e8e8e8';x.fillRect(0,0,256,256);for(let i=0;i<260;i++){x.fillStyle=i%3?'#ffffff55':'#b8b8b855';x.beginPath();x.arc((i*97+i*i*5)%256,(i*59+i*i*11)%256,i%23?2+i%7:14,0,7);x.fill()}});
+const bersaglio=new THREE.Group(),rossoB=new THREE.MeshBasicMaterial({color:0xe8251a,toneMapped:false});
+{const punta=new THREE.Mesh(new THREE.ConeGeometry(.55,.9,4),rossoB);punta.rotation.x=Math.PI;punta.position.y=.45;const gambo=new THREE.Mesh(new THREE.BoxGeometry(.36,.9,.36),rossoB);gambo.position.y=1.35;bersaglio.add(punta,gambo)}S.add(bersaglio);
 const ICONE={
  imbottitura:'<path d="M14 24Q48 34 82 24Q74 42 82 62Q48 52 14 62Q22 42 14 24Z" fill="#c23a30" stroke="#17202e" stroke-width="3"/><path d="M30 28V59M48 30V56M66 28V59M18 34H78M18 50H78" stroke="#fff" stroke-width="3" opacity=".75"/>',
  gabbia:'<g stroke-width="6" stroke-linecap="round" fill="none"><path d="M48 8 82 30V56L48 74 14 56V30Z" stroke="#e8432e"/><path d="M14 30 48 44 82 30M48 44V74M48 8 14 56M48 8 82 56" stroke="#2a7de1"/></g>',
@@ -436,45 +380,11 @@ function scegli(k){if(fase!=='officina')return;tMeta=-9;toccato=T;suono('clic');
 function aggiorna(){const L=LIVELLI[liv];U.vesti(scelte);document.querySelectorAll('.p').forEach(b=>b.classList.toggle('su',scelte.includes(b.dataset.k)));bVia.disabled=scelte.length<L.gettoni/2;$('#posti').innerHTML=Array.from({length:L.gettoni/2},(_,i)=>scelte[i]?`<i class="pieno">${icona(scelte[i])}</i>`:'<i></i>').join('');$('#posti').hidden=fase!=='officina';
  $('#borsa').innerHTML=Array.from({length:L.gettoni},(_,i)=>`<u class="${i<spesa(scelte)?'speso':''}"></u>`).join('');
  $('#tappe').innerHTML=LIVELLI.map((_,i)=>`<i class="${i<liv?'fatto':i===liv?'ora':''}"></i>`).join('')}
-async function carica(){const mio=++giro;fase='carico';if(intruso)via_intruso();vivi=[];mondo.clear();
- await Promise.all(['dutch_ship_large_02','modular_wooden_pier','cannon_01','rock_face_01','wooden_crate_01','cardboard_box_01','modular_fort_01','boulder_01','namaqualand_boulder_02','wine_barrel_01','wicker_basket_01','throw_pillows_01'].map(prendi).concat(trame()));if(mio!==giro)return;const g=new THREE.Group();mondo.add(g);const L=LIVELLI[liv];
- const mostra=await panorama(L);if(mio!==giro)return;mostra();
- await L.mondo.call(L,g);if(mio!==giro)return;if(!L.slitta)ombre(g,L.via);g.updateMatrixWorld(true);ferma(g,L.via);await R.compileAsync(S,cam);if(mio!==giro)return;prova_rottura();const q0=L.cammino(0);L.posto=quota(q0.x,q0.z,q0.y);L.arrivo.y=quota(L.arrivo.x,L.arrivo.z,L.appoggio)+1.25+(L.slitta?.63:0);salta=true;scelte=[];if(liv===1||liv===3)prossimo=T+5;officina();tMeta=T;U.f.umore('paura');voce('f'+(liv+1))}
-/* la frittata si disegna una volta di nascosto, cosi al primo colpo non si blocca */
-function prova_rottura(){rompi(V(0,2,0));R.render(S,cam);effetti.clear()}
-/* ombra di contatto: scura sotto, sfumata ai bordi */
-const SOTTO=()=>SOTTO.m??=new THREE.MeshBasicMaterial({map:disegno(128,128,x=>{x.filter='blur(11px)';x.fillStyle='rgba(0,0,0,.66)';x.beginPath();x.roundRect(24,24,80,80,18);x.fill()}),transparent:true,depthWrite:false});
-let toccato=0,demo=false,tMeta=-9,sotto_cuscini,sotto_gabbia,sotto_uovo;
-/* un'ombra piccola e scura dove ogni punta della gabbia tocca terra */
-function punte(){const g=new THREE.Group(),v=vertici(),giu=Math.min(...v.map(p=>p.y));for(const p of v.filter(p=>p.y<giu+.45))contatto(g,0,0,.62,.62,0).position.set(p.x,0,p.z);contatto(g,0,0,2.3,1.7,0).position.set(0,-.002,0);S.add(g);return g}
-const ombra=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:disegno(128,128,x=>{const g=x.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.6,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128)}),transparent:true,depthWrite:false}));
-ombra.rotation.x=-Math.PI/2;S.add(ombra);ombra.userData.materiale=ombra.material;ombra.material=ombra.material.clone();
-function ombre_nette(si){for(const g of[U.G,LIVELLI[liv].via])g?.traverse(m=>{if(!m.isMesh)return;m.userData.fa??=m.castShadow;m.castShadow=si&&m.userData.fa})}
-const rigido=()=>scelte.includes('gabbia')||scelte.includes('elastici');
-function officina(){fase='officina';ombre_nette(true);di_lato(true);di_lato(true,'vicino');effetti.clear();sx.clearRect(0,0,schizzi.width,schizzi.height);$('#carta').hidden=true;$('#banco').hidden=false;$('#stop').hidden=true;$('#frase').textContent=LIVELLI[liv].frase;
- LIVELLI[liv].cammino(0);U.corpo.visible=true;U.corpo.scale.setScalar(1);U.armi.visible=true;U.G.rotation.set(0,0,0);U.f.umore('pronto');aggiorna()}
-function lancia(){if(fase!=='officina'||scelte.length<LIVELLI[liv].gettoni/2)return;$('#posti').hidden=true;fase='volo';t0=T;di_lato(false,'vicino');ombre_nette(false);suono('lancio');U.f.umore('paura');$('#banco').hidden=true;$('#stop').hidden=false}
-/* le protezioni sbagliate volano via e si posano intere sul terreno, ai lati, dentro l'inquadratura */
-function sbalza(){const L=LIVELLI[liv];U.G.updateMatrixWorld(true);U.armi.traverse(m=>{if(!m.isMesh)return;let p=m;while(p&&!p.userData.tipo)p=p.parent;if(p?.userData.tipo==='palloncini')m.castShadow=false;else if(p?.userData.tipo==='elastici'&&(m.geometry.type==='TorusGeometry'||m.geometry.type==='TubeGeometry'))m.visible=false;else if(p?.userData.tipo==='gabbia'&&m.material===GOMMA())m.visible=false});U.armi.children.filter(g=>g.userData.tipo!=='palloncini').forEach((o,i,tutte)=>{const lato=i?1:-1;effetti.attach(o);
- const da={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()},a={q:new THREE.Quaternion().setFromAxisAngle(V(0,1,0),.5*lato),s:V(1,1,1).multiplyScalar(L.stretto||.55)};
- o.position.set(0,0,0);o.quaternion.copy(a.q);o.scale.copy(a.s);o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o,true),c=b.getCenter(V()),d=b.getSize(V());
- const[dx,dz]=L.posa||[4.15,.5],x=L.arrivo.x+lato*dx*(i?.9:1.04),z=L.arrivo.z+dz+(tutte.length<2?1.4:i?1.7:liv===4?-.9:-1.9),terra=quota(x,z,L.arrivo.y+1);a.p=V(x-c.x,terra-b.min.y,z-c.z);
- /* parte gia' di lato: in volo non attraversa gusci e albume */
- da.p.lerp(a.p,.7);da.s.lerp(a.s,.7);
- o.position.copy(da.p);o.quaternion.copy(da.q);o.scale.copy(da.s);const om=contatto(effetti,x,z,d.x*1.25,d.z*1.25,0);om.position.y=terra+.016;om.visible=false;om.material=ombra.userData.materiale;om.scale.setScalar(1.35);const piedi=[];
- /* la gabbia poggia su poche punte: sotto ognuna la sua ombra scura */
- if(o.userData.tipo==='gabbia'){o.position.copy(a.p);o.quaternion.copy(a.q);o.scale.copy(a.s);o.updateMatrixWorld(true);const giu=[],q=V();o.traverse(m=>{if(!m.isMesh||!m.visible)return;const P=m.geometry.attributes.position;for(let k=0;k<P.count;k++){q.fromBufferAttribute(P,k).applyMatrix4(m.matrixWorld);if(q.y<terra+.3*a.s.x)giu.push(q.clone())}});
-  for(const g of giu)if(!piedi.some(f=>Math.hypot(f.position.x-g.x,f.position.z-g.z)<.6)){const f=contatto(effetti,g.x,g.z,.5,.5,0);f.material=f.material.clone();f.material.opacity=tutte.length<2?.95:.55;if(tutte.length<2)f.scale.setScalar(1.6);f.position.y=terra+.02;f.visible=false;piedi.push(f)}o.position.copy(da.p);o.quaternion.copy(da.q);o.scale.copy(da.s)}
- o.userData.volo={da,a,om,piedi}})}
-function schianto(){const L=LIVELLI[liv];fase='urto';t0=T;const bene=L.serve.every(k=>scelte.includes(k));U.riuscito=bene;suono(bene?'botto':'splat',.8);di_lato(false);scossa=bene?.5:1.4;
- if(bene){U.f.umore('festa')}
-	 rotto=false;
-	}
-	let rotto=true;
-	/* lampo da fumetto nel punto dello schianto */
+
+/* lampo da fumetto nel punto dello schianto */
 	function botto(q,forte){const v=q.clone().project(cam),d=document.createElement('div');d.id='botto';if(forte)d.className='forte';const lato=Math.min(440,innerHeight*.55);d.style.left=clamp((v.x+1)/2,.15,.85)*innerWidth+'px';d.style.top=(forte?lato/2+90:clamp((1-v.y)/2,.2,.7)*innerHeight)+'px';if(forte){d.style.width=d.style.height=lato+'px';d.style.margin=-lato/2+'px 0 0 '+-lato/2+'px'}
 	 const stella=(r1,r2,n)=>Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n,r=i%2?r2:r1*(1+.18*Math.sin(i*5));return(100+Math.cos(a)*r).toFixed(0)+','+(100+Math.sin(a)*r).toFixed(0)}).join(' ');
-	 d.innerHTML=`<svg viewBox="0 0 200 200"><polygon points="${stella(82,52,12)}" fill="none" stroke="#ffd23f" stroke-width="16"/><polygon points="${stella(84,54,12)}" fill="none" stroke="#17202e" stroke-width="3"/></svg>`;$('#ui').append(d);setTimeout(()=>d.remove(),750)}
+	 d.innerHTML=`<svg viewBox="-14 -14 228 228"><polygon points="${stella(82,52,12)}" fill="none" stroke="#ffd23f" stroke-width="16"/><polygon points="${stella(84,54,12)}" fill="none" stroke="#17202e" stroke-width="3"/></svg>`;$('#ui').append(d);setTimeout(()=>d.remove(),750)}
 const BOLLI=['<path d="M8 40H56L48 52H16Z" fill="#8a5a2b"/><path d="M32 8V40M32 10L50 34H32Z" fill="#fff" stroke="#17202e" stroke-width="3"/>','<path d="M12 54V16h8v7h8v-7h8v7h8v-7h8V54Z" fill="#b9a98c" stroke="#17202e" stroke-width="3"/>','<path d="M4 54 24 18 36 38 44 28 60 54Z" fill="#8d97a3" stroke="#17202e" stroke-width="3"/>','<path d="M10 30H44L54 40M16 30V44M38 30V44M8 46H48Q58 46 58 36" fill="none" stroke="#9a4a1c" stroke-width="5" stroke-linecap="round"/>','<path d="M6 18H38V44H6Z" fill="#e8432e" stroke="#17202e" stroke-width="3"/><path d="M38 26H50L58 36V44H38Z" fill="#ffd23f" stroke="#17202e" stroke-width="3"/><circle cx="16" cy="47" r="7" fill="#17202e"/><circle cx="48" cy="47" r="7" fill="#17202e"/>'];
 const SIGILLO=()=>'<div class="album">'+BOLLI.map((b,i)=>`<i class="${i<liv?'preso':i===liv?'preso nuovo':''}"><svg viewBox="0 0 64 64">${i<=liv?b:''}</svg></i>`).join('')+'</div>';
 const UOVO_SANO='<path d="M0-34C17-34 27-6 27 9 27 26 15 34 0 34S-27 26-27 9C-27-6-17-34 0-34Z" fill="#fff1d6" stroke="#17202e" stroke-width="4"/><path d="M-10 6Q0 18 10 6" fill="none" stroke="#17202e" stroke-width="4"/><circle cx="-9" cy="-6" r="3.5"/><circle cx="9" cy="-6" r="3.5"/>';
@@ -492,97 +402,335 @@ const DIAG={
  divide:['','<path class="freccia" d="M40 75H150" stroke="#e8432e" stroke-width="22" fill="none"/><path class="freccia" d="M160 75 250 18M160 75 270 45M160 75 290 75M160 75 270 105M160 75 250 132" stroke="#e8432e" stroke-width="6" fill="none"/>'],
  aria:['','<path class="freccia" d="M225 5V55" stroke="#e8432e" stroke-width="18" fill="none"/><ellipse cx="225" cy="85" rx="75" ry="28" fill="#9fd4ff" stroke="#17202e" stroke-width="4"/><path class="freccia" d="M170 148V118M225 148V118M280 148V118" stroke="#2a7de1" stroke-width="9" fill="none"/>'],
  sospende:['','<path class="freccia" d="M10 75H95" stroke="#e8432e" stroke-width="20" fill="none"/><rect x="110" y="15" width="200" height="120" fill="none" stroke="#9a6a3c" stroke-width="10"/><path d="M115 20 190 60M305 20 230 60M115 130 190 90M305 130 230 90" stroke="#b58a4c" stroke-width="7"/>']};
-function esito(){const L=LIVELLI[liv];fase='carta';suono(U.riuscito?'successo':'boing');voce(U.riuscito?'si'+(liv+1):'no'+(liv+1));const b=U.riuscito,k=$('#carta');if(b)localStorage.setItem('uovo-liv',Math.min(liv+1,LIVELLI.length-1));k.hidden=false;k.className=b?'si':'no';
+function esito(){const L=LIVELLI[liv];fase='carta';t_carta=T;salta=true;suono(U.riuscito?'successo':'boing');voce(U.riuscito?'si'+(liv+1):'no'+(liv+1));const b=U.riuscito,k=$('#carta');if(b)localStorage.setItem('uovo-liv',Math.min(liv+1,LIVELLI.length-1));k.hidden=false;k.className=b?'si':'no';
  k.innerHTML=`<h2>${b?'Bravo! Hai fatto bene.':'Hai sbagliato.'}</h2>${schema(L,b)}<p>${b?L.si:L.no}</p><button>${b?(liv<LIVELLI.length-1?'Avanti \u25B6':'Fine \u25B6'):'Riprova \u21BA'}</button>${b?SIGILLO():''}`;
  $('#frase').textContent=b?'Consegnato intero!':'Frittata!';
- k.querySelector('button').onclick=()=>{inCoda=null;if(!b)return officina();if(liv<LIVELLI.length-1){liv++;localStorage.setItem('uovo-liv',liv);carica()}else finale()}}
+ k.querySelector('button').onclick=e=>{const bt=e.currentTarget;if(bt.disabled)return;bt.disabled=true;inCoda=null;if(!b)return officina();if(liv<LIVELLI.length-1){liv++;localStorage.setItem('uovo-liv',liv);carica()}else{$('#stop').hidden=true;finale()}}}
 function finale(){voce('finale');suono('successo');localStorage.setItem('uovo-finita','1');const k=$('#carta');k.className='si';k.innerHTML='<h2>5 consegne su 5!</h2><p>Sai assorbire un urto e dividere la forza.</p><button>Torna ai giochi \u25B6</button>';
  k.querySelector('button').onclick=()=>{location.href=HOME_URL}}
 
-const bersaglio=new THREE.Group(),rossoB=new THREE.MeshBasicMaterial({color:0xe8251a,toneMapped:false});
-{const punta=new THREE.Mesh(new THREE.ConeGeometry(.55,.9,4),rossoB);punta.rotation.x=Math.PI;punta.position.y=.45;const gambo=new THREE.Mesh(new THREE.BoxGeometry(.36,.9,.36),rossoB);gambo.position.y=1.35;bersaglio.add(punta,gambo)}S.add(bersaglio);
-const finta=new THREE.PerspectiveCamera();
-function taglia(e,m,ferma){finta.copy(cam,false);finta.position.copy(e);finta.lookAt(m);finta.updateMatrixWorld(true);const v=V();
- mondo.traverse(o=>{if(!o.userData.oggetto||o.parent.userData.oggetto)return;let fuori=false;
-  if(ferma){const b=new THREE.Box3().setFromObject(o);let a=9,z=-9;for(const x of[b.min.x,b.max.x])for(const y of[b.min.y,b.max.y])for(const w of[b.min.z,b.max.z]){v.set(x,y,w).project(finta);a=Math.min(a,v.x);z=Math.max(z,v.x)}fuori=(a<-.995&&z>-1)||(z>.995&&a<1)}
-  else if(fase==='volo'){const b=new THREE.Box3().setFromObject(o);let a=9,z=-9;for(const x of[b.min.x,b.max.x])for(const y of[b.min.y,b.max.y])for(const w of[b.min.z,b.max.z]){v.set(x,y,w).project(finta);a=Math.min(a,v.x);z=Math.max(z,v.x)}fuori=(a<-1&&z<-.86)||(z>1&&a>.86)}
-  o.userData.tagliata=fuori});
- mondo.traverse(o=>{const q=o.userData.di||o;if(q.userData.oggetto!==undefined){const si=!q.userData.tagliata;if(o.userData.tagliato&&si){o.visible=true;o.userData.tagliato=false}else if(!si&&o.visible){o.visible=false;o.userData.tagliato=true}}})}
-/* volo di gocce e gusci dopo la rottura: k = secondi dall'urto, la rottura e' a .6 */
-function frittata(k,dt){
-  vola(k-.6);
-	  for(const o of effetti.children){if(o.userData.spande){o.scale.setScalar(.45+.55*clamp((k-.6)/.35,0,1));continue}const v=o.userData.v;if(!v||!v.lengthSq())continue;v.y-=18*dt;o.position.addScaledVector(v,dt);o.rotation.x+=dt*5*Math.sign(v.x);
-   const h=v.y<0?(o.userData.terra??=quota(o.position.x,o.position.z,o.position.y+.6))+o.userData.piede:-99;if(v.y<0&&o.position.y<h){o.position.y=h;o.quaternion.copy(o.userData.posa);v.set(0,0,0);const om=contatto(effetti,o.position.x,o.position.z,1.5,1.1,0);om.material=ombra.userData.materiale;om.position.y=h-o.userData.piede+.002;bagnato(V(o.position.x,h-o.userData.piede+.004,o.position.z),o.userData.largo);bagnato(V(o.position.x,h-o.userData.piede+.006,o.position.z),o.userData.largo*.6)}}
-}
+/* ---------- UOVO VERO: la fisica ---------- */
+await RAPIER.init();
+const vero_=UovoVero({THREE,RAPIER,MarchingCubes,scena:S,dentro_mat:Object.assign(DENTRO().clone(),{side:THREE.DoubleSide}),rosso_mat:rosso_uovo(),
+ bianco_mat:new THREE.MeshPhysicalMaterial({color:0xfbe08a,roughness:.02,clearcoat:1,clearcoatRoughness:.01,transparent:true,opacity:.45,depthWrite:false,envMapIntensity:1.4})});
+ombra.visible=false;sole.shadow.normalBias=.12;
+let cat=null,corpo_p=null,volo=null,attrezzi=new THREE.Group(),polveri=[],lento=0,punto_urto=V();
+S.add(attrezzi);
+/* la scena diventa solida: ogni cosa ferma ha la sua forma vera */
+function solidifica(){vero_.azzera();const L=LIVELLI[liv],via=[];for(const g of mondo.children)for(const o of g.children){if(o===L.via&&liv!==4||o===L.orma||o===L.cata||o===L.cannone||o.userData.pavimento)continue;
+  /* i sassi pieni di triangoli urtano con il loro guscio: il motore resta veloce e niente entra nella roccia */
+  if(o.userData.sasso){o.updateMatrixWorld(true);o.traverse(m=>{if(m.isMesh)vero_.scorza(m)});continue}o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.userData.aria)return;let v=true;for(let q=m;q;q=q.parent)v&&=q.visible;if(v)via.push(m)})}
+ for(const m of via)vero_.solido(m,{},false);
+ vero_.lastra(0,(L.fondo||0)-.5,0,140,1,90,{attrito:L.slitta?.08:.8})}
+/* le forme che urtano: seguono cio' che il bambino ha messo addosso all'uovo */
+function forme(){const l=[],D=RAPIER.ColliderDesc;const uovo=D.convexHull((()=>{const v=[];for(let j=0;j<=14;j++)for(let i=0;i<20;i++){const p=punto(i/20*6.2832,j/14*Math.PI);v.push(p.x,p.y,p.z)}return new Float32Array(v)})());
+ const altre=[];if(scelte.includes('gabbia')){const v=vertici(),su=V(0,1,0);for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)if(v[i].distanceTo(v[j])<RAGGIO_G*2.1){const d=v[j].clone().sub(v[i]),m=v[i].clone().add(v[j]).multiplyScalar(.5),q=new THREE.Quaternion().setFromUnitVectors(su,d.clone().normalize());altre.push(D.capsule(d.length()/2,.08).setTranslation(m.x,m.y,m.z).setRotation(q))}}
+ U.G.updateMatrixWorld(true);const inv=U.G.matrixWorld.clone().invert();for(const g of U.armi.children){const t=g.userData.tipo;if(t==='imbottitura'||t==='elastici'){const b=new THREE.Box3().setFromObject(g,true).applyMatrix4(inv),c=b.getCenter(V()),d=b.getSize(V());altre.push(D.roundCuboid(Math.max(.1,d.x/2-.03),Math.max(.05,d.y/2-.03),Math.max(.1,d.z/2-.03),.03).setTranslation(c.x,c.y,c.z))}}
+ /* solo contro le mura del castello: nel burrone stretto i palloni urtano la roccia e fermano la discesa */
+ for(const g of U.armi.children)if(liv===1&&g.userData.tipo==='palloncini')g.traverse(m=>{if(!m.isMesh)return;const b=new THREE.Box3().setFromObject(m).applyMatrix4(inv),d=b.getSize(V()),c=b.getCenter(V());if(Math.min(d.x,d.y,d.z)>.5)altre.push(D.ball(Math.max(d.x,d.y,d.z)/2).setTranslation(c.x,c.y,c.z))});
+ return{uovo,altre}}
+const morbidezza=()=>scelte.includes('gabbia')?.5:scelte.includes('elastici')?.35:scelte.includes('imbottitura')?.12:.25;
+/* sbuffo: polvere, neve o fumo del cannone */
+const BATUFFOLO=()=>BATUFFOLO.t??=disegno(64,64,x=>{const g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
+function sbuffo(p,n,colore,spinta,grande=.8){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:BATUFFOLO(),color:colore,transparent:true,depthWrite:false}));s.position.copy(p);s.scale.setScalar(.3);attrezzi.add(s);polveri.push({s,v:V(Math.random()-.5,Math.random()*.7,Math.random()-.5).multiplyScalar(spinta),t:0,g:grande*(.6+Math.random())})}}
+function muovi_polveri(dt){for(const p of[...polveri]){p.t+=dt;p.s.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.pow(.08,dt));p.s.scale.setScalar(.3+p.g*Math.sqrt(p.t)*1.6);p.s.material.opacity=Math.max(0,.5-p.t*.45);if(p.t>1.15){attrezzi.remove(p.s);polveri.splice(polveri.indexOf(p),1)}}}
+/* nel cannone va solo l'uovo: i cuscini stanno per terra dove arrivera' (Valerio: «Come fai a mettere i cuscini in un cannone?») */
+let letto=null;
+const meta_vera=L=>{const m=L.meta();if(letto)m.y=letto.cima+.96;return m};
+function stendi_cuscini(){if(liv!==0||presenta)return;const g=U.armi.children.find(o=>o.userData.tipo==='imbottitura');
+ if(g){letto?.g.removeFromParent();U.G.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g,true),m=LIVELLI[0].meta();attrezzi.attach(g);g.position.add(V(m.x-(b.min.x+b.max.x)/2,.01-b.min.y,m.z-(b.min.z+b.max.z)/2));letto={g,cima:b.max.y-b.min.y,w:b.max.x-b.min.x,d:b.max.z-b.min.z,m};
+  U.G.updateMatrixWorld(true);const u=new THREE.Box3().setFromObject(U.G,true),p=U.G.position;U.sotto=p.y-u.min.y;U.sopra=u.max.y-p.y;U.largo=Math.max(.5,u.max.x-p.x,p.x-u.min.x)}
+ if(letto&&!scelte.includes('imbottitura')&&fase==='officina'){letto.g.removeFromParent();letto=null}}
+function pulisci(){if(U.armi.parent!==U.G){U.G.add(U.armi);U.armi.position.set(0,0,0);U.armi.quaternion.identity();U.armi.scale.set(1,1,1)}letto=null;cat=corpo_p=volo=null;lento=0;attrezzi.clear();polveri=[];solidifica();U.corpo.visible=true}
+
+/* il colpo: chi e' protetto rimbalza e resta intero; chi no si incrina e poi va in pezzi */
+function guscio_mesh(){return U.corpo.children[0]}
+function colpo(forza,dir){if(!volo||forza<3||volo.slitta&&volo.t<1)return;
+ /* coi palloncini nel dirupo si scende piano e ci si posa: nessun botto, nessun rimbalzo */if(liv===2&&U.riuscito){if(!volo.urto){volo.urto=T;fase='urto';t0=T;punto_urto.copy(corpo_p.b.translation());volo.colpi++}const b=corpo_p.b,v=b.linvel();b.setLinvel({x:v.x*.3,y:Math.min(0,v.y),z:0},true);return}
+ /* il cuscino si prende la corsa: l'uovo non scivola via */if(letto&&liv===0&&U.riuscito){const b=corpo_p.b,v=b.linvel();if(!volo.posato){volo.posato=true;b.setTranslation({x:letto.m.x,y:b.translation().y,z:letto.m.z},true)}b.setLinvel({x:0,y:v.y*.3,z:0},true);b.setAngvel({x:0,y:0,z:0},true)}const p=V().copy(corpo_p.b.translation()),d=dir.clone().normalize(),primo=!volo.urto;
+ if(primo){volo.urto=T;fase='urto';t0=T;punto_urto.copy(p);lento=.9;musica.volume=.04;U.riuscito||botto(p.clone().addScaledVector(d,1),false)}
+ if(T-volo.ultimo<.12)return;volo.ultimo=T;volo.colpi++;
+ scossa=Math.min(1.6,forza*.06)*(U.riuscito?.6:1);suono(U.riuscito?'botto':'bum',clamp(forza/18,.25,1));liv!==4&&!U.riuscito&&sbuffo(p.clone().addScaledVector(d,1.1),Math.min(14,3+forza/2|0),LIVELLI[liv].slitta?0xffffff:0xcbb59a,3,.5);
+ volo.molla=Math.min(.42,forza*.025);
+ if(!U.riuscito&&!volo.rotto){const faccia=d.clone().add(V(0,.25,1.1)).normalize();if(!volo.incrinato){volo.incrinato=T;volo.dir=d;U.f.umore('paura');vero_.crepa(guscio_mesh(),faccia,LIVELLI[liv].slitta?.55:1);suono('clic',.9)}
+  else{vero_.crepa(guscio_mesh(),d.clone().negate().add(V(0,.3,1)),.8);volo.dir=d}}}
+function rompi_uovo(){if(!volo||volo.rotto)return;volo.rotto=true;const t=V().copy(corpo_p.b.translation()),q=new THREE.Quaternion().copy(corpo_p.b.rotation()),vel=corpo_p.prima.clone();
+ U.corpo.visible=false;suono('splat',volo.intro?.3:1);suono('bum',volo.intro?.3:1);scossa=1.8;lento=volo.intro?0:1.1;/* nell'introduzione niente rallentatore: il guscio non resta sospeso mezzo rotto (Valerio 27/12) */const mat=guscio_mesh().material.clone();mat.userData={};mat.map=mat.map.clone();mat.map.needsUpdate=true;
+ vero_.esplodi(t,q,vel.multiplyScalar(.5),volo.dir||V(0,-1,0),mat,clamp(vel.length()/14,.55,1.2));punto_urto.copy(t);/* dentro il guscio le ombre proprie facevano una trama a zig-zag */vero_.radici.traverse(o=>{if(o.isMesh)o.receiveShadow=false});if(volo.slitta){volo.albume=pozza();segui_albume()}
+ /* i palloncini scappano in alto, il resto continua da solo senza uovo */
+ for(const g of[...U.armi.children])if(g.userData.tipo==='palloncini'){/* volano via solo i palloni coi loro fili: fascia e nodo dell'uovo rotto no */for(const m of g.children)if(m.isMesh){m.geometry.computeBoundingBox();if(m.geometry.boundingBox.max.y+m.position.y<=1.6)m.visible=false}attrezzi.attach(g);volo.palloni=g}
+ volo.slitta&&vero_.velo(false);vero_.togli(corpo_p);corpo_p=null;scelte.includes('gabbia')?tieni():scansa();
+ if(volo.slitta){volo.stop=volo.t;for(let i=volo.slitta.numColliders()-1;i>0;i--)vero_.mondo.removeCollider(volo.slitta.collider(i),true);volo.piano.setTranslationWrtParent({x:0,y:.05,z:0});for(const z of[-.9,.9])vero_.mondo.createCollider(RAPIER.ColliderDesc.cuboid(.46,.52,.2).setTranslation(2.45,-.18,z).setCollisionGroups(vero_.GR(1,0xffff)),volo.slitta);/* le punte curve dei pattini sono piene anche per i cocci */for(const z of[-.9,.9])vero_.mondo.createCollider(RAPIER.ColliderDesc.cuboid(2.4,.06,.14).setTranslation(.1,-.56,z).setCollisionGroups(vero_.GR(1,0xffff)),volo.slitta)}}
+/* con le cannucce l'uovo si rompe dentro: la gabbia resta intorno, si posa a terra e tiene cocci e tuorlo */
+function togli_gomme(a){a.traverse(m=>{if(!m.isMesh)return;let p=m;while(p&&!p.userData.tipo)p=p.parent;const t=p?.userData.tipo;if(t==='elastici'&&(m.geometry.type==='TorusGeometry'||m.geometry.type==='TubeGeometry')||t==='gabbia'&&m.material===GOMMA())m.visible=false})}
+function tieni(){const a=U.armi;togli_gomme(a);U.G.updateMatrixWorld(true);attrezzi.attach(a);const p0=a.position.clone(),q0=a.quaternion.clone(),L=LIVELLI[liv],p1=p0.clone();
+ {a.scale.set(1,1,1);a.quaternion.identity();a.position.set(0,0,0);a.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(a,true);
+  mondo.updateMatrixWorld(true);const solidi=[];mondo.traverse(o=>{if(!o.isMesh||o.userData.aria||o.isInstancedMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;solidi.push(o)});const ray=new THREE.Raycaster(),c=volo.slitta?V(L.via.position.x,L.via.position.y+1,L.via.position.z):punto_urto.clone();
+  /* la gabbia e' larga: si scosta da muri e rocce prima di posarsi */
+  if(!volo.slitta)for(let giro=0;giro<2;giro++)for(let k=0;k<8;k++){const d=V(Math.cos(k*Math.PI/4),0,Math.sin(k*Math.PI/4));ray.set(c,d);ray.far=b.max.x+.1;const h=ray.intersectObjects(solidi,false)[0];if(h)c.addScaledVector(d,h.distance-b.max.x-.1)}
+  if(!volo.slitta)for(const gr of mondo.children)for(const o of gr.children){if(o.userData.aria||o.userData.pavimento)continue;const q=new THREE.Box3().setFromObject(o),mis=q.getSize(V());if(Math.max(mis.x,mis.y,mis.z)>3.5||mis.y<.2)continue;q.expandByScalar(b.max.x*.85);const via=V(c.x-(q.min.x+q.max.x)/2,0,c.z-(q.min.z+q.max.z)/2).normalize();for(let k=0;k<30&&c.x>q.min.x&&c.x<q.max.x&&c.z>q.min.z&&c.z<q.max.z;k++)c.addScaledVector(via,.15)}
+  ray.set(V(c.x,c.y+1,c.z),V(0,-1,0));ray.far=40;const h=ray.intersectObjects(solidi,false)[0],suolo=h?h.point.y:(L.fondo||0);p1.set(c.x,suolo-b.min.y+.005,c.z);
+  a.position.copy(p0);a.quaternion.copy(q0);
+  volo.slitta||(contatto(attrezzi,c.x,c.z,(b.max.x-b.min.x)*1.15,(b.max.z-b.min.z)*1.15,0).position.y=suolo+.015);
+  for(const o of a.children)if(o.userData.tipo==='imbottitura'){a.position.copy(p1);a.quaternion.identity();a.updateMatrixWorld(true);const alto=new THREE.Box3().setFromObject(o,true).max.y;a.position.copy(p0);a.quaternion.copy(q0);if(alto>suolo+.05)vero_.lastra(c.x,(suolo+alto)/2,c.z,2.6,alto-suolo,2.2,{attrito:1,rimbalzo:0})}
+  vero_.recinto={x:c.x,z:c.z,r:.55}/* i gusci restano dentro le cannucce (15: foto di Annamaria 27/12) */;volo.scanso={a,p0,q0,p1,t:0,dentro:true}}}
+/* un posto libero a terra, di fianco al disastro: intere, dritte, senza entrare in niente */
+function scansa(){const a=U.armi;if(!a.children.length)return;/* senza uovo gli elastici che lo tenevano non restano sospesi */togli_gomme(a);U.G.updateMatrixWorld(true);attrezzi.attach(a);const p0=a.position.clone(),q0=a.quaternion.clone();
+ a.scale.set(1,1,1);a.quaternion.identity();a.position.set(0,0,0);a.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(a,true),c=b.getCenter(V()),s=b.getSize(V()),L=LIVELLI[liv];
+ mondo.updateMatrixWorld(true);const solidi=[];mondo.traverse(o=>{if(!o.isMesh||o.userData.aria||o.isInstancedMesh)return;for(let q=o;q;q=q.parent)if(q===L.via||q===L.orma||!q.visible)return;solidi.push(o)});
+ /* fra i posti vicini si prende il piu' sgombro: si guarda in 49 punti sotto l'ingombro */
+ const ray=new THREE.Raycaster(),suolo=x=>L.slitta?neve(x):(L.fondo||0),alto=Math.max(punto_urto.y,suolo(punto_urto.x))+1.2;let posto=null,meglio=1e9;
+ for(const[dx,dz]of[[-3.6,0],[-3.6,-2.2],[3.6,0],[3.6,-2.2],[-5,0],[5,0],[-2.6,-3.4],[0,-4.4],[2.6,-3.4],[-3.2,1.2],[3.2,1.2],[-3.6,3],[-4.6,2.4],[3.6,3],[-5.2,3.2]]){const x=punto_urto.x+dx,z=punto_urto.z+dz,d=V(dx,0,dz),lungo=d.length()+s.x*.4;ray.set(V(punto_urto.x,alto,punto_urto.z),d.normalize());ray.far=lungo;
+  const muro=ray.intersectObjects(solidi,false).length;ray.far=60;const h0=[];for(let i=0;i<7;i++)for(let k=0;k<7;k++){const u=(i/6-.5)*s.x,v=(k/6-.5)*s.z;ray.set(V(x+u,alto+2,z+v),V(0,-1,0));const h=ray.intersectObjects(solidi,false)[0];h0.push(h?Math.max(h.point.y,suolo(x+u)):suolo(x+u))}
+  const y=Math.max(...h0),brutto=h0.reduce((t,h)=>t+Math.max(0,h-suolo(x)-.15),0)/49+(y-suolo(x))*1.2+(muro?5:0)+Math.hypot(dx,dz)*.02+(dz<0?-dz*.3:dz*.12);
+  if(brutto<meglio){meglio=brutto;posto=V(x-c.x,y-b.min.y+.005,z-c.z)}}
+ a.position.copy(p0);a.quaternion.copy(q0);volo.scanso={a,p0,q0,p1:posto,t:0}}
+function muovi_scanso(dt){const s=volo?.scanso;if(!s||s.t>=1)return;s.t=Math.min(1,s.t+dt/(s.dentro?.3:.6));s.a.position.lerpVectors(s.p0,s.p1,s.t);s.dentro||(s.a.position.y+=Math.sin(s.t*Math.PI)*1.3);s.a.quaternion.slerpQuaternions(s.q0,new THREE.Quaternion(),s.t)}
+
+/* parte il corpo vero: uovo + protezioni */
+function scaglia(pos,vel,giro){const f=forme(),m=morbidezza();
+ corpo_p=vero_.corpo(U.G,[f.uovo,...f.altre],{pos,vel,giro:giro||{x:0,y:0,z:-2.2},quat:U.G.quaternion.clone(),massa:1,attrito:LIVELLI[liv].slitta?.2:.65,rimbalzo:m,gruppo:16,tocco:1|4,aria_giro:scelte.includes('palloncini')?2:.3,aria:scelte.includes('palloncini')?.85:0});
+ corpo_p.uovo_c=corpo_p.b.collider(0);corpo_p.su_urto=colpo}
+
+function lancia(){if(fase!=='officina'||scelte.length<LIVELLI[liv].gettoni/2)return;const L=LIVELLI[liv];$('#posti').hidden=true;$('#banco').hidden=true;$('#stop').hidden=false;bersaglio.visible=false;if(intruso)via_intruso();
+ aggiorna();posa();U.armi.traverse(m=>{m.isMesh&&!m.userData.aria&&(m.castShadow=true)});stendi_cuscini();$('#posti').hidden=true;fase='volo';t0=T;U.riuscito=L.serve.every(k=>scelte.includes(k));U.f.umore('paura');suono('lancio');
+ volo={t:0,prep:L.slitta?0:liv===2?.9:1.1,partito:false,urto:0,ultimo:-9,colpi:0,rotto:false,molla:0,fermo:0,da:L.da(),meta:meta_vera(L),casa:U.G.position.clone()};
+ if(letto)vero_.lastra(letto.m.x,(letto.cima-.12)/2,letto.m.z,letto.w*.8,letto.cima-.12,letto.d*.8,{attrito:1,rimbalzo:0});
+ if(liv===4){const c=new THREE.Group();const asse=veste('legno',.5,1.6,0xd8b48a),buio=veste('legno',1,.5,0x8f7660);for(let k=0;k<7;k++)mesh(new THREE.BoxGeometry(.56,.3,3.2),asse,V(-1.74+k*.58,0,0),c).castShadow=true;for(const z of[-1.52,1.52])mesh(new THREE.BoxGeometry(4.1,.14,.14),buio,V(0,-.12,z),c);for(const x of[-1.45,1.45])for(const z of[-1.6,1.6]){mesh(new THREE.TorusGeometry(.26,.08,10,24),buio,V(x,-.3,z*1.04),c);for(let k=0;k<4;k++)mesh(new THREE.BoxGeometry(.52,.07,.07),asse,V(x,-.3,z*1.04),c).rotation.z=k*Math.PI/4}c.position.set(-11,.66,1);attrezzi.add(c);volo.carretto=c}
+ if(L.slitta)parti_slitta()}
+/* la discesa di neve */
+const colle=x=>{const t=clamp((x+12)/11,0,1);return 3.6*(1-t)**2},/* la pendenza della neve che c'e' davvero sotto i pattini: la slitta ci sta appoggiata, non col muso in aria */pendio=x=>{const base=Math.atan((neve(x+1.8)-neve(x-1.8))/3.6);let meglio=base,vuoto=1e9;for(let k=-15;k<=15;k++){const a=base+k*.012,y=adagiata(x,a),si=Math.sin(a),co=Math.cos(a);let t=0;for(const[dx,dy]of PATTINI.slice(0,9))t+=y+dx*si+dy*co-neve(x+dx*co-dy*si);if(t<vuoto){vuoto=t;meglio=a}}return meglio};
+/* quanto e' alta la neve vera sotto i pattini (misurata una volta sola) */
+let neve_t=null;const neve_ray=new THREE.Raycaster();
+function neve(x){if(!neve_t){neve_t=[];mondo.updateMatrixWorld(true);const solidi=[];mondo.traverse(o=>{if(!o.isMesh||o.userData.aria||o.isInstancedMesh)return;for(let q=o;q;q=q.parent)if(q===LIVELLI[3].via||q===LIVELLI[3].orma||!q.visible)return;solidi.push(o)});
+  for(let i=0;i<=260;i++){const X=-18+i*.1;let h=0;for(const z of[1.1,2.9]){neve_ray.set(V(X,12,z),V(0,-1,0));const c=neve_ray.intersectObjects(solidi,false)[0];if(c&&c.point.y<6)h=Math.max(h,c.point.y)}neve_t.push(h)}}
+ const u=clamp((x+18)*10,0,259.999),i=u|0;return lerp(neve_t[i],neve_t[i+1],u-i)}
+const PATTINI=[[-2.3,-.62],[-1.8,-.62],[-1.2,-.62],[-.6,-.62],[0,-.62],[.6,-.62],[1.2,-.62],[1.7,-.61],[2.3,-.49],[2.75,-.06]];
+/* l'altezza a cui la slitta, inclinata di a, tocca la neve senza entrarci */
+function adagiata(x,a){const s=Math.sin(a),c=Math.cos(a);let y=-99;for(const[dx,dy]of PATTINI)y=Math.max(y,neve(x+dx*c-dy*s)-dx*s-dy*c);return y+.005}
+/* la slitta: e' lei che si muove e prende le gobbe; dentro, l'uovo sbatte davvero (o resta sospeso agli elastici) */
+function parti_slitta(){const W=vero_.mondo,b=W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(LIVELLI[liv].casa.x,adagiata(LIVELLI[liv].casa.x,pendio(LIVELLI[liv].casa.x))+.01,2).setRotation(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),pendio(LIVELLI[liv].casa.x)))),D=RAPIER.ColliderDesc;
+ for(const[x,y,z,w,h,d]of[[0,-.09,0,2,.08,1.2],[2.3,1.2,0,.1,1.3,1.8],[-2.3,1.2,0,.1,1.3,1.8],[0,1.2,1.8,2.3,1.3,.1],[0,1.2,-1.8,2.3,1.3,.1]])W.createCollider(D.cuboid(w,h,d).setTranslation(x,y,z).setCollisionGroups(vero_.GR(1,0xffff)),b);
+ volo.slitta=b;volo.piano=b.collider(0);volo.partito=true;if(!scelte.includes('elastici'))scaglia(V(LIVELLI[liv].casa.x-Math.sin(pendio(LIVELLI[liv].casa.x))*(U.sotto+.45),adagiata(LIVELLI[liv].casa.x,pendio(LIVELLI[liv].casa.x))+(U.sotto+.45)*Math.cos(pendio(LIVELLI[liv].casa.x)),2),V(2,0,0),{x:0,y:0,z:0})}
+/* ombra di contatto della slitta: due strisce scure sotto i pattini, piu' chiara in mezzo, azzurra come sulla neve (EIN-4834) */
+const ombra_pattini=()=>ombra_pattini.m??=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:disegno(256,128,x=>{x.filter='blur(15px)';const o=(cx,cy,rx,ry,a)=>{x.fillStyle=`rgba(40,56,84,${a})`;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,6.2832);x.fill()};o(128,64,92,34,.6);o(128,34,90,9,.75);o(128,94,90,9,.75)})});
+/* l'ombra disegnata sta solo sul piano: sul pendio taglierebbe la neve */
+function posa_orma(x){const o=LIVELLI[liv].orma;if(!o)return;{const L=LIVELLI[liv];if(!L.ombra_slitta||!L.ombra_slitta.parent){L.ombra_slitta=contatto(mondo.children[0],x,2,5.4,2.6,0);L.ombra_slitta.userData.pavimento=true;L.ombra_slitta.material=ombra_pattini();/* il cumulo e' trasparente ai bordi: l'ombra si disegna dopo, se no la copre */L.ombra_slitta.renderOrder=3;L.ombra_slitta.geometry=new THREE.PlaneGeometry(5.4,2.6,24,1)}const om=L.ombra_slitta;om.position.set(x,0,2);om.rotation.set(-Math.PI/2,0,0);const P=om.geometry.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,neve(x+P.getX(i))+.08);P.needsUpdate=true;om.geometry.computeBoundingBox();om.geometry.computeBoundingSphere();om.updateMatrix()}o.visible=true;o.position.set(x,neve(x)+.05,2);o.rotation.set(-Math.PI/2,-pendio(x),0);o.updateMatrix()}
+function passo_slitta(dt){const L=LIVELLI[liv],tt=volo.stop??volo.t,k=clamp(tt/L.dura,0,1),x=lerp(L.casa.x,4.5,k),fermo=volo.stop?0:1,salto=Math.abs(Math.sin(tt*9))*.3*(1-k)*fermo,rolla=Math.sin(tt*18)*.11*(1-k)*fermo,q=new THREE.Quaternion().setFromAxisAngle(V(0,0,1),rolla+pendio(x)),h=adagiata(x,pendio(x)+rolla),alza=0;
+ volo.slitta.setNextKinematicTranslation({x,y:h+.01+salto+alza,z:2});volo.slitta.setNextKinematicRotation(q);L.via.position.set(x,h-.07+salto+alza,2);L.via.quaternion.copy(q);posa_orma(x)
+ 
+ if(scelte.includes('elastici')){/* appeso: segue la slitta con ritardo, come attaccato a molle */const base=h+salto+alza,co=Math.cos(pendio(x)),dx=-Math.sin(pendio(x))*(U.sotto+.2),c=base+(U.sotto+.2)*co;volo.m??={y:c,vy:0,x:0,vx:0};const m=volo.m;m.vy+=((c-m.y)*60-m.vy*4)*dt;m.y+=m.vy*dt;m.vx+=(-rolla*30-m.x*60-m.vx*5)*dt;m.x+=m.vx*dt;U.G.position.set(x+dx+m.x,clamp(m.y,base+(U.sotto+.1)*co,c+.12),2)/* anche andando forte il telaio non si stacca dalla slitta */;U.G.rotation.z=rolla*.4+pendio(x);
+   if(volo.t>L.dura*.85&&!volo.urto){volo.urto=T;fase='urto';t0=T}}
+ else if(corpo_p&&volo.urto&&!volo.rotto&&!U.riuscito&&(volo.colpi>=4&&volo.t>L.dura*.4||volo.t>L.dura*.6))rompi_uovo()}
+/* le protezioni schiacciate dal colpo non entrano mai nel terreno */
+function sopra_terra(){const suolo=LIVELLI[liv].fondo||0;if(!volo||volo.rotto||!U.corpo.visible||U.G.position.y-suolo>U.sotto+1.5)return;U.G.updateMatrixWorld(true);const m=new THREE.Box3().setFromObject(U.G,true).min.y-suolo;if(m<-.02)U.G.position.y-=m+.02}
+function posa_uovo(){volo.ombra_uovo=true;/* le ombre vere dei palloni sembravano macchie accanto all'uovo */U.armi.traverse(o=>o.castShadow=false);/* salvo dai palloncini: fermo, dritto, in mezzo alla gola (non di traverso contro la roccia), appoggiato e con la sua ombra */if(corpo_p){vero_.togli(corpo_p);corpo_p=null}U.G.position.x=clamp(U.G.position.x,.4,2.6);U.G.position.z=clamp(U.G.position.z,.6,2.4);U.G.rotation.set(0,0,0);mondo.updateMatrixWorld(true);U.G.updateMatrixWorld(true);const solidi=[];mondo.traverse(o=>{if(!o.isMesh||o.userData.aria||o.isInstancedMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;solidi.push(o)});const b=new THREE.Box3().setFromObject(U.corpo,true),c=b.getCenter(V()),h=new THREE.Raycaster(V(c.x,c.y,c.z),V(0,-1,0)).intersectObjects(solidi,false)[0];if(!h)return;U.G.position.y-=b.min.y-h.point.y-.01;contatto(attrezzi,c.x,c.z,(b.max.x-b.min.x)*1.8,(b.max.z-b.min.z)*1.8,0).position.y=h.point.y+.015}
+/* a disastro fermo: ogni coccio si guarda dal punto del colpo; se in mezzo c'e' una cosa ferma, sta dalla parte di qua */
+function raccogli(){mondo.updateMatrixWorld(true);const solidi=[];mondo.traverse(o=>{if(!o.isMesh||o.userData.aria||o.isInstancedMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;solidi.push(o)});/* anche le protezioni posate di lato sono cose ferme */volo.scanso?.a.traverse(o=>{if(!o.isMesh||!o.visible)return;let q=o;while(q&&!q.userData.tipo)q=q.parent;volo.scanso.dentro&&q?.userData.tipo!=='imbottitura'||solidi.push(o)});volo.scanso?.a.updateMatrixWorld(true);const ray=new THREE.Raycaster();
+ for(const c of vero_.corpi){if(c.gruppo!==4)continue;const t=V().copy(c.b.translation()),da=V(punto_urto.x,Math.max(punto_urto.y,t.y)+.8,punto_urto.z),d=t.clone().sub(da),l=d.length();if(l<.1)continue;ray.set(da,d.divideScalar(l));ray.far=l+.2;const h=ray.intersectObjects(solidi,false)[0];
+  if(h){t.copy(h.point).addScaledVector(d,-.6);c.b.setTranslation(t,false);c.figura.position.copy(t)}ray.set(V(t.x,t.y+1.2,t.z),V(0,-1,0));ray.far=1.6;const s=ray.intersectObjects(solidi,false)[0];if(s&&t.y<s.point.y+.17){t.y=s.point.y+.17;c.figura.position.y=t.y}
+  for(const[rx,rz]of[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const dr=V(rx,0,rz).normalize();ray.set(V(t.x,t.y+.1,t.z),dr);ray.far=.9;const w=ray.intersectObjects(solidi,false)[0];if(w){t.addScaledVector(dr,w.distance-.9);c.figura.position.copy(t)}}
+  /* accanto a pacchi e botti, non dentro */
+  for(const g of mondo.children)for(const o of g.children){const b=new THREE.Box3().setFromObject(o),m=b.getSize(V());if(Math.max(m.x,m.y,m.z)>3.5||o.userData.aria)continue;b.expandByScalar(.3);const via=V(punto_urto.x-t.x,0,punto_urto.z-t.z).normalize();for(let k=0;k<20&&b.containsPoint(t);k++)t.addScaledVector(via,.2)}vero_.dentro(t,1);c.figura.position.copy(t);
+  /* nessun coccio resta ritto in punta: si corica sul guscio */
+  const f=c.figura.userData.fuori;if(f){c.figura.quaternion.setFromUnitVectors(f,V(0,f.y<0?-1:1,0))}
+  /* appoggiato sopra, mai dentro: neve, sassi, cuscini */
+  c.figura.updateMatrixWorld(true);ray.set(V(t.x,t.y+1.5,t.z),V(0,-1,0));ray.far=6;const sotto=ray.intersectObjects(solidi,false)[0];
+  if(sotto){if(c.tuorlo){c.figura.position.y=sotto.point.y+.3*c.tuorlo.s}else{/* giu' fino a toccare: nessun coccio resta fermo per aria */const giu=new THREE.Box3().setFromObject(c.figura,true).min.y;c.figura.position.y+=sotto.point.y-.01-giu}}
+  c.b.setEnabled(false);c.figura=null}
+ /* ultima passata: ogni pezzo di guscio ancora staccato scende su quello che ha sotto */for(const f of vero_.radici.children){if(!f.isGroup||!f.visible)continue;f.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(f,true),m=b.getCenter(V());ray.set(V(m.x,b.min.y+.3,m.z),V(0,-1,0));ray.far=20;const s=ray.intersectObjects(solidi.filter(o=>o.visible),false)[0];if(s&&b.min.y-s.point.y>.05)f.position.y-=b.min.y-s.point.y+.01}
+ fuori_dalle_cose(solidi);const prima_stacca=performance.now();stacca(solidi);window.__staccaMs=Math.round(performance.now()-prima_stacca);
+ vero_.velo(false);if(volo.albume){volo.albume.removeFromParent();volo.albume=null}pozza()}
+function fuori_dalle_cose(solidi){const L=LIVELLI[liv],ostacoli=[],ray=new THREE.Raycaster();
+ for(const o of[L.via,L.cata,L.cannone])o&&o.visible&&ostacoli.push(new THREE.Box3().setFromObject(o));
+ for(const m of solidi){if(!m.visible)continue;const b=new THREE.Box3().setFromObject(m),s=b.getSize(V());if(s.y>.9&&Math.max(s.x,s.z)<14)ostacoli.push(b)}
+ const davanti=V(cam.position.x-punto_urto.x,0,cam.position.z-punto_urto.z).normalize(),pezzi=vero_.radici.children.filter(f=>f.visible&&(f.isGroup||f.geometry?.type==='SphereGeometry'));
+ const posa=f=>{f.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(f,true),m=b.getCenter(V());ray.set(V(m.x,m.y+1.5,m.z),V(0,-1,0));ray.far=30;const h=ray.intersectObjects(solidi.filter(o=>o.visible),false)[0];if(h)f.position.y+=h.point.y-b.min.y-.01};
+ for(const f of pezzi){let mosso=false;for(let k=0;k<60;k++){f.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(f,true);if(!ostacoli.some(o=>o.intersectsBox(b)))break;f.position.addScaledVector(davanti,.12);mosso=true}if(mosso){/* usciti dall'ostacolo non restano in fila a scaletta: ognuno si sparpaglia e si gira a modo suo */const i=pezzi.indexOf(f),p0=f.position.clone();f.isGroup&&f.rotateOnWorldAxis(V(0,1,0),i*2.4);f.position.addScaledVector(davanti,i*7%9*.22).addScaledVector(V(davanti.z,0,-davanti.x),(i*5%11-5)*.2);f.updateMatrixWorld(true);const n=new THREE.Box3().setFromObject(f,true);ostacoli.some(o=>o.intersectsBox(n))&&f.position.copy(p0);posa(f)}}
+ const tuorlo=pezzi.find(f=>f.isMesh);if(tuorlo){tuorlo.scale.set(.95,1.15,.95);posa(tuorlo);tuorlo.updateMatrixWorld(true);const t=tuorlo.position;
+  for(const f of pezzi){if(f===tuorlo)continue;f.updateMatrixWorld(true);const c=new THREE.Box3().setFromObject(f,true).getCenter(V()),d=V(c.x-t.x,0,c.z-t.z);if(d.length()<.55){if(d.lengthSq()<1e-4)d.copy(davanti);d.setLength(.55-d.length());f.position.add(d);posa(f)}}}}
+/* i pezzi rotti e le protezioni non si attraversano tra loro (misura: sorgenti-uovo/tra_loro.py) */
+const maglie=o=>{const l=[];o&&o.traverse(m=>{if(!m.isMesh||m.userData.aria)return;for(let q=m;q;q=q.parent)if(!q.visible)return;l.push(m)});return l};
+function attraversa(pezzo,cose){if(!cose.length)return false;
+ /* le cannucce (cilindri): si tira il loro asse contro il pezzo, costa mille volte meno */
+ const aste=cose.filter(m=>m.geometry.parameters?.height>.3&&m.geometry.parameters.radiusTop<.15);
+ if(aste.length){const r=new THREE.Raycaster(),pezzi=maglie(pezzo),P0=V(),P1=V(),q=V();for(const m of aste){const h=m.geometry.parameters.height/2;
+   for(const[ox,oz]of[[0,0],[.05,0],[-.05,0],[0,.05],[0,-.05]]){P0.set(ox,-h,oz).applyMatrix4(m.matrixWorld);P1.set(ox,h,oz).applyMatrix4(m.matrixWorld);const l=q.copy(P1).sub(P0).length();r.set(P0,q.divideScalar(l));r.far=l;if(r.intersectObjects(pezzi,false).length)return true}}
+  cose=cose.filter(m=>!aste.includes(m));if(!cose.length)return false}
+ const bb=new THREE.Box3().setFromObject(pezzo,true),vicine=[];for(const m of cose){const b=new THREE.Box3().setFromObject(m);b.intersectsBox(bb)&&vicine.push([m,b])}
+ if(!vicine.length)return false;const ray=new THREE.Raycaster(),A=V(),B=V(),P=V(),d=V();
+ for(const m of maglie(pezzo)){const g=m.geometry,p=g.attributes.position,ix=g.index,tot=ix?ix.count:p.count,passo=3*Math.max(1,Math.floor(tot/360));
+  for(let t=0;t<tot-2;t+=passo)for(let e=0;e<3;e++){A.fromBufferAttribute(p,ix?ix.getX(t+e):t+e).applyMatrix4(m.matrixWorld);B.fromBufferAttribute(p,ix?ix.getX(t+(e+1)%3):t+(e+1)%3).applyMatrix4(m.matrixWorld);
+   const l=d.copy(B).sub(A).length();if(l<.01)continue;ray.set(A,d.divideScalar(l));ray.far=l;
+   for(const[o,b]of vicine){if(!b.containsPoint(A)&&!(ray.ray.intersectBox(b,P)&&P.distanceTo(A)<=l))continue;if(ray.intersectObject(o,false).length)return true}}}return false}
+function stacca(solidi){const L=LIVELLI[liv],a=volo.scanso?.a,di=t=>a?a.children.filter(o=>o.visible&&o.userData.tipo===t):[];
+ attrezzi.updateMatrixWorld(true);mondo.updateMatrixWorld(true);const gabbia=di('gabbia'),cuscini=di('imbottitura').flatMap(maglie),slitta=L.slitta?maglie(L.via):[],duri=[...di('elastici').flatMap(maglie),...slitta];
+ /* la gabbia si posa sopra la slitta e sopra i cuscini, non dentro */
+ const cella=(x,z)=>Math.round(x/.14)+','+Math.round(z/.14),alto=new Map();{const q=V();for(const m of cuscini){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);const x=Math.round(q.x/.14),z=Math.round(q.z/.14);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const k=(x+a)+','+(z+b);if(!(alto.get(k)>q.y))alto.set(k,q.y)}}}}
+ const sopra=f=>{if(!cuscini.length)return;f.updateMatrixWorld(true);let su=0;const q=V();for(const m of maglie(f)){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);const h=alto.get(cella(q.x,q.z));if(h!==undefined&&h-q.y>su)su=h-q.y}}if(su>0){f.position.y+=su+.03;f.updateMatrixWorld(true)}};
+ for(const g of gabbia){for(let k=0;k<40&&attraversa(g,slitta);k++){g.position.y+=.04;g.updateMatrixWorld(true)}/* sul cuscino: su quanto serve per la mappa delle altezze, senza provare spigolo per spigolo */sopra(g)}
+ const cage=gabbia.flatMap(maglie),centro=gabbia.length?new THREE.Box3().setFromObject(gabbia[0]).getCenter(V()):null;
+ /* le cannucce sono unite in una maglia sola: la sfera libera si prende dall'ingombro della gabbia */
+ let dentro_r=0;if(gabbia.length){const q=new THREE.Box3().setFromObject(gabbia[0]).getSize(V());dentro_r=Math.min(q.x,q.y,q.z)/2*.74}
+ const davanti=V(cam.position.x-punto_urto.x,0,cam.position.z-punto_urto.z).normalize(),ray=new THREE.Raycaster(),terra=solidi.filter(o=>o.visible);
+  const giu=f=>{f.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(f,true);let y=-1e9;for(const u of[.15,.5,.85])for(const v of[.15,.5,.85]){ray.set(V(lerp(b.min.x,b.max.x,u),b.max.y+.3,lerp(b.min.z,b.max.z,v)),V(0,-1,0));ray.far=30;const h=ray.intersectObjects(terra,false)[0];if(h)y=Math.max(y,h.point.y)}if(y>-1e8)f.position.y+=y-b.min.y+.005;f.updateMatrixWorld(true)};
+ for(const f of vero_.radici.children){if(!f.visible||!(f.isGroup||f.geometry?.type==='SphereGeometry'))continue;
+  if(centro){/* dentro le cannucce: ogni pezzo posa sul fondo vero della gabbia, in mezzo, appena sopra le cannucce di base (mai a mezz'aria, mai attraverso) */
+   const Cb=new THREE.Box3().setFromObject(gabbia[0],true);f.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(f,true),c=b.getCenter(V()),d=V(c.x-centro.x,0,c.z-centro.z);if(d.length()>dentro_r*.35)d.setLength(dentro_r*.35);
+   f.position.add(V(centro.x+d.x-c.x,Cb.min.y+.02-b.min.y,centro.z+d.z-c.z));f.updateMatrixWorld(true);
+   /* sale solo finche' un suo punto e' a filo di una cannuccia; intanto va verso il centro */
+   const punti=[];for(const m of maglie(f)){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i+=2)punti.push(V().fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld))}
+   const v=vertici().map(q=>q.applyMatrix4(gabbia[0].matrixWorld)),aste=[];for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)if(v[i].distanceTo(v[j])<RAGGIO_G*2.1)aste.push(new THREE.Line3(v[i],v[j]));
+   const q=V(),P=V(),sposto=V();const tocca=()=>punti.some(p0=>{P.copy(p0).add(sposto);return aste.some(l=>l.closestPointToPoint(P,true,q).distanceToSquared(P)<.004)});
+   for(let k=0;k<30&&tocca();k++){sposto.y+=.025;sposto.x+=(centro.x-f.position.x-sposto.x)*.06;sposto.z+=(centro.z-f.position.z-sposto.z)*.06}f.position.add(sposto);f.updateMatrixWorld(true);continue}
+  else{const telaio=new THREE.Box3();for(const g of di('elastici'))telaio.expandByObject(g,true);if(L.slitta){L.via.updateMatrixWorld(true);telaio.expandByObject(L.via,true)}/* davanti al telaio, fuori dal suo ingombro: fra le assi e gli elastici un coccio si infila sempre */for(let k=0;k<40&&(attraversa(f,slitta)||!telaio.isEmpty()&&new THREE.Box3().setFromObject(f,true).intersectsBox(telaio));k++){f.position.addScaledVector(davanti,.2);giu(f)}}
+  /* sui cuscini: ogni punto del pezzo sta sopra la mappa delle altezze del cuscino (fatta una volta dai suoi vertici: provare coi raggi bloccava il gioco) */
+  sopra(f)}}
+/* nessun coccio resta infilato nella punta curva dei pattini: esce di lato */
+function via_dalle_punte(){if(!volo?.slitta||!volo.rotto)return;const via=LIVELLI[liv].via;via.updateMatrixWorld(true);for(const c of vero_.corpi){if(c.gruppo!==4||!c.figura)continue;const q=via.worldToLocal(V().copy(c.b.translation()));if(q.x<1.8||q.x>3.3||q.y<-1||q.y>.6||Math.abs(q.z)>1.55)continue;q.z=q.z<-.3?-1.75:1.75;const t=via.localToWorld(q);c.b.setTranslation(t,true);c.figura.position.copy(t)}}
+function segui_albume(){const t=volo?.albume&&vero_.radici.children.find(f=>f.visible&&f.isMesh&&f.geometry.type==='SphereGeometry');if(t){const x=t.position.x,y=neve(x);/* l'albume sta steso sulla neve, inclinato come lei */volo.albume.visible=t.position.y-y<.8;volo.albume.position.set(x,y+.04,t.position.z);volo.albume.rotation.z=pendio(x)}}
+/* il tuorlo e' una cupola, mai un gettone piatto */
+function tuorlo_tondo(){const t=volo?.rotto&&vero_.radici.children.find(f=>f.visible&&f.isMesh&&f.geometry.type==='SphereGeometry');if(t&&t.scale.y<t.scale.x*.8)t.scale.y=t.scale.x*.8}
+function pozza(){const t=vero_.radici.children.find(f=>f.visible&&f.isMesh&&f.geometry.type==='SphereGeometry');if(!t)return;t.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(t,true),c=b.getCenter(V());
+ const g=new THREE.SphereGeometry(1,64,10,0,6.2832,0,1.5708),p=g.attributes.position,col=new Float32Array(p.count*4),largo=vero_.recinto?.3:.62;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),r=1+(.2*Math.sin(a*3+1)+.12*Math.sin(a*5+2)+.06*Math.sin(a*9))*(1-y);p.setXYZ(i,x*r*largo,y*.11,z*r*largo*.85);col.set([1,.97,.86,Math.min(.55,.04+y*4.5)],i*4)}
+ g.setAttribute('color',new THREE.BufferAttribute(col,4));g.computeVertexNormals();
+ const a=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.04,clearcoat:1,clearcoatRoughness:.02,transparent:true,depthWrite:false,envMapIntensity:2.2}));a.position.set(c.x,b.min.y-.005,c.z);a.userData.aria=true;attrezzi.add(a);return a}
+/* un passo del volo, in tempo del mondo (piu' lento nell'attimo del colpo) */
+function passo_volo(dt){const L=LIVELLI[liv];volo.t+=dt;
+ if(L.slitta)passo_slitta(dt);
+ else if(!volo.partito){const k=clamp(volo.t/volo.prep,0,1);
+  if(volo.carretto){const e=1-(1-k)**2;volo.carretto.position.x=lerp(-11,volo.da.x,e);U.G.position.set(volo.carretto.position.x,.8+U.sotto,1);U.G.updateMatrixWorld(true);/* appoggiato sul pianale, ne' dentro ne' staccato */U.G.position.y+=.82-new THREE.Box3().setFromObject(U.G,true).min.y}
+  else if(liv===2){U.G.position.lerpVectors(volo.casa,volo.da,k*k);U.G.position.y+=Math.sin(k*Math.PI)*2.2;U.G.rotation.z=-k*1.2+Math.sin(k*20)*.15*(1-k)}
+  else{const j=clamp(k/.7,0,1),sopra=volo.da.clone().add(V(0,liv===1?.3:0,0));U.G.position.lerpVectors(volo.casa,sopra,j);U.G.position.y+=Math.sin(j*Math.PI)*2.4;const s=liv===0&&k>.55&&scelte.includes('gabbia')?Math.max(.01,1-(k-.55)/.12):1;U.G.scale.setScalar(s);if(liv===1){/* l'uovo si posa dall'alto sul cucchiaio e sale col braccio: il braccio non gli passa attraverso */const br=L.cata.userData.braccio;br.rotation.z=-clamp((k-.85)/.15,0,1)*1.15;for(const o of L.cata.userData.corde)o.visible=br.rotation.z>-.05;br.updateWorldMatrix(true,false);const su=br.localToWorld(V(-3,3.05,0)),cima=new THREE.Box3().setFromObject(br,true).max.y;su.y=Math.max(cima,su.y)+(scelte.includes('gabbia')?RAGGIO_G:U.sotto)+.12;const h=clamp(k/.75,0,1);if(h<1){U.G.position.lerpVectors(volo.casa,su,h);U.G.position.y+=Math.sin(h*Math.PI)*3.2}else U.G.position.copy(su);/* la gabbia sta sopra il cucchiaio */if(h>.8){U.G.updateMatrixWorld(true);U.G.position.y+=Math.max(0,cima+.08-new THREE.Box3().setFromObject(U.G,true).min.y)}}}
+  if(k>=1){volo.partito=true;U.G.scale.setScalar(1);const da=volo.carretto||liv===1?U.G.position.clone():volo.da,tv=L.volo,vel=L.lancio?L.lancio():volo.meta.clone().sub(da).addScaledVector(V(0,-20,0),-.5*tv*tv).divideScalar(tv);
+   U.G.position.copy(da);scaglia(da,vel);if(liv===0){sbuffo(da.clone().add(V(-.9,-.4,-1.8)),26,0x9a968f,7,1.2);botto(da,false);suono('botto',1);scossa=1}else scelte.includes('palloncini')||suono('boing',.6)}}
+ if(volo.carretto&&volo.partito)volo.carretto.position.x=Math.min(volo.carretto.position.x+dt*2*Math.max(0,1-volo.t+volo.prep),volo.da.x+.6);
+ if(volo.palloni)(volo.palloni.position.y+=dt*16)>4&&(volo.palloni.visible=false);
+ muovi_scanso(dt);
+ if(corpo_p&&scelte.includes('palloncini')&&!volo.rotto&&volo.partito){const b=corpo_p.b,v=b.linvel();if(v.y<0)b.applyImpulse({x:Math.sin(volo.t*2.3)*dt*1.2,y:20*.72*dt*b.mass(),z:0},true);const q=b.rotation(),n=new THREE.Quaternion(q.x,q.y,q.z,q.w).slerp(new THREE.Quaternion(),.08);b.setRotation(n,true)}
+ if(corpo_p&&!volo.rotto&&volo.partito&&!L.slitta&&(liv===4&&U.riuscito||U.riuscito&&volo.urto&&scelte.includes('gabbia')||!scelte.includes('gabbia')&&(scelte.includes('imbottitura')||scelte.includes('elastici')))){const q=corpo_p.b.rotation();corpo_p.b.setRotation(new THREE.Quaternion(q.x,q.y,q.z,q.w).slerp(new THREE.Quaternion(),1-Math.pow(.004,dt)),true)}
+ vero_.avanza(dt);via_dalle_punte();segui_albume();tuorlo_tondo();
+ /* posato sul cuscino ci resta */if(volo.posato&&corpo_p){const b=corpo_p.b,v=b.linvel(),t=b.translation();b.setTranslation({x:letto.m.x,y:t.y,z:letto.m.z},true);b.setLinvel({x:0,y:Math.min(v.y,1),z:0},true)}
+ if(U.riuscito&&volo.urto&&scelte.includes('gabbia')){const dritto=U.G.quaternion.clone().invert();U.corpo.quaternion.slerp(dritto,1-Math.pow(.05,dt))}
+ if(volo.partito&&volo.incrinato&&!volo.rotto&&!L.slitta&&T-volo.incrinato>.45)rompi_uovo();
+ /* la protezione si schiaccia e torna: si vede che assorbe */
+ if(volo.molla>0){volo.molla*=Math.pow(.01,dt);const q=Math.sin((T-volo.ultimo)*24)*volo.molla,morbido=scelte.includes('gabbia')&&!scelte.includes('imbottitura')?.35:1;U.armi.scale.set(1+q*.2*morbido,1-q*morbido,1+q*.2*morbido)}
+ if(!volo.partito)return;
+ const vel=corpo_p&&corpo_p.figura?V().copy(corpo_p.b.linvel()).length():0,da_urto=volo.urto?T-volo.urto:0;
+ /* atterraggio dolce: nessun botto, ma e' arrivato */
+ volo.fermo=vel<.5?volo.fermo+dt:0;if(!volo.urto&&(volo.fermo>.4&&volo.t>volo.prep+1||volo.t>volo.prep+8)){volo.urto=T;fase='urto';t0=T;punto_urto.copy(U.G.position);if(!U.riuscito){volo.incrinato=T-1;vero_.crepa(guscio_mesh(),V(0,.2,1),1);if(corpo_p)rompi_uovo()}}
+ if(volo.urto&&!U.riuscito&&!volo.rotto&&da_urto>1.6&&corpo_p)rompi_uovo();
+ /* la slitta arriva in fondo prima del riquadro */if(fase==='urto'&&(L.slitta?volo.t>L.dura+.6&&da_urto>1:da_urto>3&&vel<1||da_urto>6)){U.f.umore(U.riuscito?'festa':'paura');if(volo.rotto)raccogli();else if(U.riuscito&&letto&&liv===0&&corpo_p){/* salvo sui cuscini: ci resta sopra, non sospeso di fianco */vero_.togli(corpo_p);corpo_p=null;U.G.position.set(letto.m.x,letto.cima+U.sotto-.07,letto.m.z);U.G.rotation.set(0,0,0);U.corpo.quaternion.identity()}esito()}}
+
+async function carica(){const mio=++giro;fase='carico';if(intruso)via_intruso();vivi=[];mondo.clear();attrezzi.clear();
+ await Promise.all(['dutch_ship_large_02','modular_wooden_pier','cannon_01','rock_face_01','wooden_crate_01','cardboard_box_01','modular_fort_01','boulder_01','namaqualand_boulder_02','wine_barrel_01','wicker_basket_01','throw_pillows_01'].map(prendi).concat(trame()));if(mio!==giro)return;const g=new THREE.Group();mondo.add(g);const L=LIVELLI[liv];
+ const mostra=await panorama(L);if(mio!==giro)return;mostra();terreno.position.y=L.fondo||0;
+ await L.mondo.call(L,g);if(mio!==giro)return;if(!L.slitta&&liv!==2)ombre(g,L.via);g.updateMatrixWorld(true);await R.compileAsync(S,cam);if(mio!==giro)return;
+ L.posto=0;L.dura=L.slitta?1.8:L.dura??4;L.arrivo=L.meta();salta=true;scelte=[];if(liv===1||liv===3)prossimo=T+5;officina();tMeta=T;U.f.umore('paura');voce('f'+(liv+1))}
+let toccato=0,tMeta=-9,t_carta=0;
+/* barili, casse e scatole che il bordo taglierebbe non si disegnano nell'inquadratura finale (ne' la loro ombra) */
+function via_i_tagliati(){cam.updateMatrixWorld();const L=LIVELLI[liv];for(const o of L.via&&liv===4?L.via.children:[]){if(!o.userData.sfondoScena||!o.visible)continue;o.updateWorldMatrix(true,true);const q=new THREE.Box3().setFromObject(o),a=V(q.min.x,q.min.y,q.max.z).project(cam),b=V(q.max.x,q.max.y,q.max.z).project(cam);if(b.x>-1&&a.x<1&&(a.x<-1||b.x>1||a.y<-1)){o.visible=false;o.userData.tagliato=true}}for(const g of mondo.children)for(const o of g.children){if(!o.visible||!o.userData.oggetto||o===L.via||o===L.cata||o===L.cannone)continue;const b=new THREE.Box3().setFromObject(o),m=b.getSize(V());if(Math.max(m.x,m.y,m.z)>3.5)continue;
+ let x0=9,x1=-9,y0=9,y1=-9;for(let i=0;i<8;i++){const p=V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(cam);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+ if(x1>-1&&x0<1&&y1>-1&&y0<1&&(x0<-1||x1>1||y0<-1||y1>1)){o.visible=false;o.userData.tagliato=true}}
+ /* con la cosa se ne va la sua ombra: quella legata e quella disegnata sotto */for(const g of mondo.children){const via=g.children.filter(o=>o.userData.tagliato&&o.userData.oggetto);for(const o of g.children){if(!o.visible||!o.userData.aria||o.userData.oggetto)continue;const sua=o.userData.di?o.userData.di.userData.tagliato:o.geometry?.type==='PlaneGeometry'&&o.geometry.parameters.width<6&&via.some(q=>Math.hypot(q.position.x-o.position.x,q.position.z-o.position.z)<1.2);if(sua){o.visible=false;o.userData.tagliato=true}}}}
+/* a uovo rotto, della slitta non resta la sola punta che spunta dal bordo (revisore 27/12) */
+function via_la_punta(){const L=LIVELLI[liv];if(!L.slitta||!L.via||!L.via.visible||!volo?.rotto)return;cam.updateMatrixWorld();const b=new THREE.Box3().setFromObject(L.via),x=[b.min.x,b.max.x].flatMap(a=>[b.min.y,b.max.y].flatMap(y=>[b.min.z,b.max.z].map(z=>V(a,y,z).project(cam).x)));if(Math.min(...x)<-1&&Math.max(...x)>-1){L.via.visible=false;L.orma&&(L.orma.visible=false);L.ombra_slitta&&(L.ombra_slitta.visible=false);L.via_nascosta=true}}
+function rimetti_tagliati(){for(const L of LIVELLI)if(L.via_nascosta){L.via.visible=true;L.ombra_slitta&&(L.ombra_slitta.visible=true);L.via_nascosta=false}mondo.traverse(o=>{if(o.userData.tagliato){o.visible=true;o.userData.tagliato=false}})}
+function officina(){fase='officina';const L=LIVELLI[liv];rimetti_tagliati();effetti.clear();sx.clearRect(0,0,schizzi.width,schizzi.height);$('#carta').hidden=true;$('#banco').hidden=false;$('#stop').hidden=true;$('#frase').textContent=L.frase;
+ musica.volume=.12;if(L.cata){L.cata.userData.braccio.rotation.z=0;for(const o of L.cata.userData.corde)o.visible=true}if(L.slitta&&L.via){L.via.position.set(L.casa.x,adagiata(L.casa.x,pendio(L.casa.x)),2);L.via.quaternion.setFromAxisAngle(V(0,0,1),pendio(L.casa.x));posa_orma(L.casa.x)}
+ pulisci();U.corpo.scale.setScalar(1);U.corpo.quaternion.identity();U.armi.visible=true;U.G.rotation.set(0,0,0);U.f.umore('pronto');aggiorna();posa()}
+/* l'uovo posato: appoggiato a terra (o sulla slitta), con un dondolio da uovo */
+function posa(){const L=LIVELLI[liv],a=L.slitta?pendio(L.casa.x):0,su=U.sotto+(L.slitta?.08:0);U.G.position.set(L.casa.x-Math.sin(a)*su,(L.slitta?adagiata(L.casa.x,a):0)+Math.cos(a)*su,L.casa.z);U.G.rotation.set(0,0,Math.sin(T*2.6)*(scelte.length?0:.07)+(L.slitta?pendio(L.casa.x):0));U.G.scale.setScalar(1);L.slitta&&L.orma&&posa_orma(L.casa.x)}
+
 /* INTRODUZIONE (Valerio 25/12/2026: «devi spiegare che cosa si andra' a fare»): copione in introduzione.md */
 let presenta=null,intro_vista=false;
 const PASSI=[['i1','Questo è un uovo. È molto fragile!',2.8],['i2','Se sbatte forte, si rompe.',3],['i6','Il colpo forte si chiama urto. Oggi lo studiamo.',3.6],['i3','Devi farlo arrivare tutto intero.',3.8],['i4','Scegli tu con che cosa proteggerlo.',4.6],['i7','Impari quale protezione serve per ogni urto.',3.6],['i5','Tocca un disegno, poi premi il tasto giallo.',3.2]];
 function passo(n){if(n>=PASSI.length)return fine_intro();presenta={n,t:T,rotto:false,veste:-1};salta=true;const[v,frase]=PASSI[n];$('#frase').textContent=frase;
- /* mentre dice «urto» resta a terra l'uovo rotto */if(v!=='i6'){effetti.clear();U.vesti([]);U.corpo.visible=true;U.f.umore('pronto')}$('#banco').hidden=v!=='i5';$('#posti').hidden=true;$('#stop').hidden=false;voce(v)}
+ /* mentre dice «urto» resta a terra l'uovo rotto */if(v!=='i6'){pulisci();U.vesti([]);U.f.umore('pronto')}$('#banco').hidden=v!=='i5';$('#posti').hidden=true;$('#stop').hidden=false;voce(v)}
 function fine_intro(){const era=presenta;presenta=null;$('#avvio').hidden=true;parlante?.pause();parlante=inCoda=null;musica.volume=.12;if(!era)return;prossimo=T+14;officina();tMeta=T;U.f.umore('paura');voce('f'+(liv+1))}
-/* l'introduzione si offre una volta, alla prima consegna pronta */
 function proponi_intro(){if(intro_vista||fase!=='officina'||liv!==0)return;intro_vista=true;$('#avvio').hidden=false;$('#banco').hidden=true;$('#posti').hidden=true;tMeta=-9}
 $('#gioca').onclick=()=>{$('#avvio').hidden=true;parlante?.pause();parlante=inCoda=null;sveglio=true;if(!MUTO)musica.play().catch(()=>{});passo(0)};
 function introduzione(dt){const L=LIVELLI[liv];let t=T-presenta.t;if(t>PASSI[presenta.n][2]&&!parlante){passo(presenta.n+1);if(!presenta)return null;t=0}
- const v=PASSI[presenta.n][0],q0=L.cammino(0),casa=V(q0.x,L.posto+U.sotto,q0.z);U.G.scale.setScalar(1);U.G.position.copy(casa);U.G.rotation.set(0,0,0);bersaglio.visible=false;
- const vicino=(d,su=0)=>{const m=casa.clone().add(V(0,su,0));return{m,e:m.clone().add(V(0,d*.18,d))}};
- if(v==='i6'){U.corpo.visible=false;frittata(10,dt);return vicino(11,.6)}
- if(v==='i1'){U.G.rotation.z=Math.sin(t*3.2)*.13;return vicino(7.5,.2)}
- if(v==='i2'){const k=clamp((t-.5)/.45,0,1);U.G.position.y+=3.2*(1-k*k);U.f.umore('paura');
-  if(k>=1){if(!presenta.rotto){presenta.rotto=true;scossa=1.2;suono('bum',1);suono('splat',1);rompi(V(casa.x,quota(casa.x,casa.z,casa.y+.5),casa.z))}U.corpo.visible=false;frittata(t-.95+.6,dt)}return vicino(11,.6)}
- if(v==='i3'){const k=clamp((t-.5)/2.4,0,1),a0=L.arrivo,q=L.cammino(k);U.G.position.copy(q);U.G.position.y+=(L.posto+U.sotto-q0.y)*Math.max(0,1-k*4)+(U.sotto-1.25)*k;U.G.rotation.z=Math.sin(T*7)*.2*(k>0&&k<1);
-  bersaglio.visible=true;bersaglio.position.set(a0.x,a0.y+3.1+Math.max(0,U.sotto-1.1)+Math.sin(T*6)*.25,a0.z);bersaglio.rotation.y=T*2;
-  const m=V((q0.x+a0.x)*.5,4.6,0),e=m.clone().add(V(0,3.5,Math.max(20,Math.abs(a0.x-q0.x)*1.9)));return{m,e}}
- if(v==='i4'||v==='i7'){const i=Math.min(3,Math.floor(t/1.15));if(i!==presenta.veste){presenta.veste=i;U.vesti([['imbottitura','gabbia','palloncini','elastici'][i]]);suono('clic');U.G.position.copy(V(q0.x,L.posto+U.sotto,q0.z))}return vicino(15,1)}
- return null}
+ const v=PASSI[presenta.n][0],casa=V(L.casa.x,U.sotto,L.casa.z);bersaglio.visible=false;
+ const vicino=(d,su=0)=>{const m=casa.clone().add(V(0,su,0));return{m,e:m.clone().add(V(0,d*.2,d))}};
+ if(v==='i6'){vero_.avanza(dt);return vicino(8,0)}
+ if(v==='i1'){posa();U.G.rotation.z=Math.sin(t*3.2)*.16;return vicino(7,.2)}
+ if(v==='i2'){if(!presenta.cade){presenta.cade=true;scelte=[];posa();U.G.position.y+=4.5;volo={t:0,prep:0,partito:true,intro:true,urto:0,ultimo:-9,colpi:0,rotto:false,molla:0,fermo:0};U.riuscito=false;const f=forme();corpo_p=vero_.corpo(U.G,[f.uovo],{pos:U.G.position.clone(),massa:1,gruppo:16,tocco:1,quat:new THREE.Quaternion().setFromAxisAngle(V(0,0,1),.5)});corpo_p.uovo_c=corpo_p.b.collider(0);
+    corpo_p.su_urto=(f,d)=>{if(volo.rotto||f<3)return;volo.dir=d.clone().normalize();volo.schianto=true}}
+  vero_.avanza(dt);if(volo?.schianto)rompi_uovo();/* in pezzi nel fotogramma dell'urto */return vicino(9,.3)}
+ if(v==='i3'){posa();const k=clamp((t-.5)/2.4,0,1);if(k>0)U.G.position.copy(L.cammino(k));bersaglio.visible=true;bersaglio.position.set(L.arrivo.x,L.arrivo.y+2+Math.sin(T*6)*.25,L.arrivo.z);bersaglio.rotation.y=T*2;
+  const m=V((L.casa.x+L.arrivo.x)*.5,liv===2?-6:3,0),e=m.clone().add(V(0,4,24));return{m,e}}
+ if(v==='i4'||v==='i7'){const i=Math.min(3,Math.floor(t/1.15));if(i!==presenta.veste){presenta.veste=i;U.vesti([['imbottitura','gabbia','palloncini','elastici'][i]]);suono('clic')}posa();return vicino(15,1)}
+ posa();return null}
+
+/* ---------- camera e tempo ---------- */
 const occhio=V(0,9,22), mira=V(0,4,0);let prima=performance.now();
+function inquadra_officina(){const L=LIVELLI[liv],p=U.G.position;
+ if(liv===0&&letto){const m=V((p.x+letto.m.x)/2,1.8,1.5);return{m,e:m.clone().add(V(0,5.7,23.5))}}
+ if(liv===2){const alti=scelte.includes('palloncini');return alti?{m:V(.5,-1.1,0),e:V(5,8,27)}:{m:V(.5,-4,0),e:V(5,6,21)}}
+ const d=Math.max(liv===0?13.5:liv===1?16:11,(U.sopra+U.sotto)*2.7)*(liv===3?1.35:1),m=V(p.x+(liv===0?-.2:liv===1?-1.5:liv===3?1:.8),p.y+1-d*(liv===3?.17:.09),p.z);return{m,e:m.clone().add(V(0,d*.2,d))}}
+function inquadra_volo(){const L=LIVELLI[liv],p=volo.rotto||volo.urto&&!U.riuscito?punto_urto:U.G.position,da_urto=volo.urto?T-volo.urto:0;
+ if(L.slitta){const x=L.via.position.x;const h=colle(x);if(volo.scanso?.dentro&&fase==='carta')return{m:V(punto_urto.x,colle(punto_urto.x)-.1,2),e:V(punto_urto.x-1,colle(punto_urto.x)+9,23)};return volo.rotto&&fase==='carta'?{m:V(punto_urto.x,colle(punto_urto.x)-.6,2),e:V(punto_urto.x-1,colle(punto_urto.x)+7,17)}:{m:V(x+1,2.2+h,2),e:V(x-1,5.6+h,16)}}
+ if(!volo.partito&&liv===0&&letto)return{m:V((volo.casa.x+letto.m.x)/2,2.4,1),e:V((volo.casa.x+letto.m.x)/2+1,7.5,24)};
+ if(!volo.partito)return{m:V((volo.casa.x+volo.da.x)/2,liv===1?4:2.6,1),e:V((volo.casa.x+volo.da.x)/2+1,liv===1?7:6,liv===1?23:liv===0?15:19)};
+ if(!volo.urto&&liv===4&&volo.carretto){const cx=volo.carretto.position.x,d=Math.max(15,Math.abs(p.x-cx)*1.7),m=V((p.x+cx)/2,Math.max(1.5,(p.y+1)/2),p.z);return{m,e:m.clone().add(V(-1.5,d*.18+2,d))}}
+ if(!volo.urto)return liv===2?{m:V(p.x*.6,p.y+(scelte.includes('palloncini')?.9:-.5),p.z),e:V(p.x*.6+2,p.y+4.5,p.z+19)}:{m:V(p.x,Math.max(1.5,p.y),p.z),e:V(p.x-1.5,Math.max(1.5,p.y)+2.5,p.z+15)};
+ const vicino=da_urto<1.4;/* primo piano del colpo, poi si allarga su quello che resta */
+ /* a uovo rotto si vedono insieme il disastro e le protezioni scansate */
+ if(fase==='carta'&&volo.rotto&&volo.scanso){const q=volo.scanso.p1,c=p.clone().add(q).multiplyScalar(.5);c.y=p.y;const d=Math.max(19,Math.hypot(q.x-p.x,q.z-p.z)*3.7);c.y-=d*.21;return{m:c,e:c.clone().add(V(-1,d*(liv===2?.5:.34),d))}}
+ const m=p.clone().add(V(0,vicino?.3:U.riuscito?.6:-.2,0)),d=vicino?8:13;
+ const lato=liv===1?-3.5:-1.2,alto=liv===2?.55:.3;
+ /* l'uovo intero con quello che ha addosso sta sempre tutto nello schermo; con la carta sta sopra la carta */
+ if(volo.urto&&!volo.rotto){const b=new THREE.Box3().setFromObject(U.G);if(liv===1&&L.cata)b.union(new THREE.Box3().setFromObject(L.cata));const q=b.getSize(V()),h=Math.max(q.y,q.x/1.5,q.z/1.5),carta=fase==='carta',lontano=Math.max(d,h*(carta?(scelte.includes('elastici')?3.9:3.4):2.8)),c=b.getCenter(V());if(carta)c.y-=lontano*(L.slitta?.25:liv===4&&!volo?.rotto?.13:.19);if(scelte.includes('palloncini'))c.y+=lontano*.07;return{m:c,e:c.clone().add(V(lato,lontano*alto,lontano))}}
+ if(fase==='carta')m.y-=3.2;
+ return{m,e:m.clone().add(V(lato,d*alto,d))}}
+/* l'uovo con quello che ha addosso (palloni compresi) non esce mai dallo schermo: se serve ci si allarga */
+const occhio_prova=new THREE.PerspectiveCamera();
+function tutto_dentro(c){const b=new THREE.Box3().setFromObject(U.G),centro=b.getCenter(V()),o=occhio_prova;o.copy(cam);
+ for(let k=0;k<16;k++){o.position.copy(c.e);o.lookAt(c.m);o.updateMatrixWorld(true);let fuori=false;for(let i=0;i<8;i++){const p=V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(o);if(Math.abs(p.x)>.9||Math.abs(p.y)>.9){fuori=true;break}}
+  if(!fuori)return;const d=c.e.clone().sub(c.m).multiplyScalar(1.1);c.m=c.m.clone().lerp(centro,.25);c.e=c.m.clone().add(d)}}
 const L0=()=>LIVELLI[liv];
-const ciclo=ora=>{const dt=Math.min(.05,(ora-prima)/1000);prima=ora;T+=dt;vivi.forEach(f=>f(T));muovi_intruso();U.freno=scelte.includes('palloncini');const alto=Math.max(0,U.sopra-2);const L=LIVELLI[liv];let e=V(0,9,23),m=V(0,4.5,0),fov=40;
- proponi_intro();
- if(fase==='officina'&&!presenta){const p=L.cammino(0);if(!L.slitta)p.y=L.posto+U.sotto;U.G.position.copy(p);U.G.scale.setScalar(1);const d=Math.max(9.6,(U.sopra+U.sotto)*2.6);m=p.clone().add(V(0,(U.sopra-U.sotto)/2-d*(L.slitta?.07:.05),0));e=m.clone().add(V(0,d*.17,d))}
- else if(fase==='officina'){const c=introduzione(dt);if(c){m=c.m;e=c.e}else if(presenta){const d=Math.max(9.6,(U.sopra+U.sotto)*2.6);U.G.position.set(L.cammino(0).x,L.posto+U.sotto,L.cammino(0).z);m=U.G.position.clone().add(V(0,(U.sopra-U.sotto)/2-d*.05,0));e=m.clone().add(V(0,d*.17,d))}}
- else if(fase==='volo'){let k=(T-t0)/L.dura;const lento=k>.84;if(lento){t0+=dt*.65;k=(T-t0)/L.dura}
-  const q=L.cammino(0),via=L.posto+U.sotto-q.y,p=L.cammino(Math.min(1,k));if(!L.slitta)p.y+=via*Math.max(0,1-k*3)+(U.sotto-1.25)*Math.min(1,k);U.G.position.copy(p);U.G.rotation.z=L.slitta?L.via.rotation.z:Math.sin(T*7)*.22*clamp((1-k)*4,0,1);
-  /* dondolando non tocca terra: si inclina solo quanto gli permette l'altezza */
-  if(!L.slitta){const a=Math.asin(clamp((p.y-U.sotto-(L.arrivo.y-1.25))/U.largo,0,1));U.G.rotation.z=clamp(U.G.rotation.z,-a,a)}
-  if(lento){e=p.clone().add(V(-1,1.5+alto*.5,Math.max(11+alto*2.2,(U.sopra+U.sotto)*3.4)));m=p.clone().add(V(0,Math.min(alto*.55,(U.sopra-U.sotto)/2),0))}else{e=V(p.x*(liv===4?.95:.7),7+p.y*.4,19+alto*1.8);m=V(p.x*(liv===4?1:.82),p.y*.7+1+alto*.55,0)}
-  if(k>=1)schianto()}
- else if(fase==='urto'||fase==='carta'){const k=T-t0,lento=k<.5?.3:1;
-   if(U.riuscito){const H=U.sopra+U.sotto,d=Math.max(15,H*3.5);m=L.arrivo.clone().add(V(0,U.sotto-1.25+(U.sopra-U.sotto)/2-d*(L.slitta?.085:.105),0));e=m.clone().add(V(0,d*(liv===2?.3:.16),d))}
-   else{if(!rotto&&k<=.6)salta=true;
-    if(!rotto&&k>.6){rotto=true;U.corpo.visible=false;suono('bum',1);suono('splat',1);musica.volume=.04;scossa=2.6;botto(L.arrivo.clone().add(V(0,-1.2,0)),true);di_lato(false,'vicino');sbalza();rompi(V(L.arrivo.x,quota(L.arrivo.x,L.arrivo.z,L.arrivo.y+.5),L.arrivo.z))}
-	    else if(!rotto){U.G.position.copy(L.arrivo).add(V(0,U.sotto-1.25,0));U.G.rotation.z=Math.sin(k*45)*.18*(k/.6);/* chi dondola si alza quanto scende il suo angolo: mai sottoterra */U.G.position.y+=U.largo*Math.abs(Math.sin(U.G.rotation.z));/* gabbia ed elastici sono rigidi: non si schiacciano */const q=rigido()?0:Math.min(1,k/.6)*.3;U.armi.scale.set(1+q,1-q,1+q);U.corpo.scale.copy(U.armi.scale)}
-	    m=L.arrivo.clone().add(V(0,!rotto?0:-3,0));e=L.arrivo.clone().add(V(0,liv===2?2.3:3.4,11))}
-  if(U.riuscito){const salto=Math.abs(Math.sin(k*7))*Math.max(0,.5-k*.9);U.G.position.copy(L.arrivo).add(V(0,salto+U.sotto-1.25,0));U.G.rotation.z=0;const q=rigido()?0:Math.max(0,1-k*1.8)*.45;U.armi.scale.set(1+q,1-q,1+q);U.corpo.scale.copy(U.armi.scale);U.G.userData.vola=salto>.05}
-  if(!U.riuscito&&rotto){const k2=clamp((k-.6)/.7,0,1);for(const g of U.armi.children)if(g.userData.tipo==='palloncini')g.position.y=k2*k2*9;
-     for(const o of effetti.children){const f=o.userData.volo;if(!f)continue;o.position.lerpVectors(f.da.p,f.a.p,k2);o.position.y+=Math.sin(k2*Math.PI)*.4;o.quaternion.slerpQuaternions(f.da.q,f.a.q,k2);o.scale.lerpVectors(f.da.s,f.a.s,k2);f.om.visible=k2>.9;for(const p of f.piedi)p.visible=f.om.visible}}
-  frittata(k,dt);
-  if(fase==='urto'&&k>2.3)esito()}
-  if(fase==='volo')U.G.userData.vola=true;else if(fase!=='urto'&&fase!=='carta')U.G.userData.vola=false;
-  const guarda=fase==='officina'&&!presenta&&T-tMeta<2.8;$('#banco').classList.toggle('invita',fase==='officina'&&!presenta&&!guarda&&!scelte.length&&T-Math.max(toccato,tMeta)>10);if(!presenta)bersaglio.visible=guarda&&fase!=='carico';
-	  if(bersaglio.visible){bersaglio.position.set(L.arrivo.x,L.arrivo.y+3.1+Math.max(0,U.sotto-1.1)+Math.sin(T*6)*.25,L.arrivo.z);bersaglio.rotation.y=T*2}
-	  if(guarda){const k=clamp((T-tMeta-.4)/1.7,0,1),q=L.cammino(k),a0=L.arrivo;U.G.position.copy(q);if(!L.slitta)U.G.position.y+=(L.posto+U.sotto-L.cammino(0).y)*Math.max(0,1-k*4)+(U.sotto-1.25)*k;L.cammino(k);if(liv!==2)U.G.rotation.z=Math.sin(T*7)*.2*(k>0&&k<1);
-	   const alto3=liv===2;m=alto3?V(-3,7.5,2):V((L.cammino(0).x+a0.x)*.5,4.6,0);L.cammino(k);e=m.clone().add(V(0,alto3?1:3.5,alto3?27:Math.max(20,Math.abs(a0.x-L.cammino(0).x)*1.9)));L.cammino(k);demo=true}
-	  else if(demo){demo=false;U.G.rotation.z=0;U.f.umore('pronto')}
-	  const gx=U.G.position.x,gz=U.G.position.z,gy=fase==='officina'?(L.slitta?.63:L.posto):fase==='volo'?(liv===4?L.posto:0):L.arrivo.y-1.25,stacco=Math.max(0,U.G.position.y-U.sotto-gy);ombra.visible=U.corpo.visible&&stacco<6&&(fase!=='volo'||liv===4);ombra.position.set(gx,gy+.02,gz);const largo=(scelte.includes('palloncini')?2:scelte.length?4:2.2)*(1+stacco*.15);ombra.scale.set(largo,largo*.75,1);if(!sotto_cuscini){sotto_cuscini=contatto(S,0,0,1,1,0);sotto_cuscini.material=ombra.userData.materiale}sotto_cuscini.visible=ombra.visible&&scelte.includes('imbottitura');sotto_cuscini.userData.vola=U.G.userData.vola;sotto_gabbia??=punte();sotto_gabbia.visible=ombra.visible&&scelte.includes('gabbia')&&!scelte.includes('imbottitura')&&!U.G.userData.vola;sotto_gabbia.position.set(gx,gy+.012,gz);sotto_cuscini.position.set(gx,gy+.022,gz);const cg=scelte.includes('elastici')?(scelte.includes('gabbia')?2.7:2.05):1.75;sotto_cuscini.scale.set(cg*3.1,scelte.includes('elastici')?5:4.4,1);sotto_uovo??=contatto(S,0,0,2.7,2.2,0);sotto_uovo.visible=ombra.visible&&scelte.includes('palloncini')&&!U.G.userData.vola;if(fase==='urto'||fase==='carta'){sotto_uovo.visible=U.corpo.visible&&scelte.includes('palloncini');sotto_uovo.scale.set(1.7,1.9,1)}else sotto_uovo.scale.set(1,1,1);sotto_uovo.position.set(gx,gy+.024,gz);ombra.material.opacity=Math.max(0,1-stacco/6)*(scelte.includes('palloncini')?.55:1);ombra.userData.vola=U.G.userData.vola||!!L.via?.userData.vola;
-  taglia(e,m,(fase==='officina'&&!guarda)||fase==='carta'||fase==='urto');const a=salta?1:1-Math.pow(liv===4&&fase==='volo'?1e-7:.002,dt);salta=false;occhio.lerp(e,a);mira.lerp(m,a);cam.position.copy(occhio);if(scossa>.01){cam.position.x+=(Math.random()-.5)*scossa;cam.position.y+=(Math.random()-.5)*scossa;scossa*=Math.pow(.02,dt)}cam.lookAt(mira);R.render(S,cam)};
+const ciclo=ora=>{const dt=Math.min(.05,(ora-prima)/1000);prima=ora;if(fase==='carico')return;/* scena a meta': resta a schermo quella di prima, poi compare tutta insieme */T+=dt;vivi.forEach(f=>f(T));muovi_intruso();U.freno=scelte.includes('palloncini');const L=LIVELLI[liv];let c={e:V(0,9,23),m:V(0,4.5,0)};
+ proponi_intro();muovi_polveri(dt);if(fase==='officina')stendi_cuscini();
+ if(fase==='officina'&&L.casa&&L.arrivo){const i=presenta&&introduzione(dt);if(i)c=i;else{posa();const guarda=!presenta&&T-tMeta<3.2;
+    bersaglio.visible=guarda;if(guarda){const k=clamp((T-tMeta-.5)/1.2,0,1)*clamp((3.2-(T-tMeta))/.7,0,1),o=inquadra_officina();const a=L.arrivo;bersaglio.position.set(a.x,a.y+1.8+Math.sin(T*6)*.25,a.z);bersaglio.rotation.y=T*2;
+      c={m:o.m.clone().lerp(a,k),e:o.e.clone().lerp(a.clone().add(V(-3,6,liv===2?30:18)),k)}}else c=inquadra_officina();
+    $('#banco').classList.toggle('invita',!presenta&&!guarda&&!scelte.length&&T-Math.max(toccato,tMeta)>10)}}
+ else if(fase==='volo'||fase==='urto'){lento-=dt;passo_volo(lento>0?dt*.28:dt);sopra_terra();if(volo){c=inquadra_volo();volo.rotto||tutto_dentro(c)}}
+ else if(fase==='carta'&&volo){vero_.avanza(dt);if(!volo.rotto&&!volo.ombra_uovo&&scelte.includes('palloncini')&&T-t_carta>.3)posa_uovo();if(volo.palloni)(volo.palloni.position.y+=dt*16)>4&&(volo.palloni.visible=false);if(volo.slitta)L.via.userData.vola=false;muovi_scanso(dt);sopra_terra();c=inquadra_volo();T-t_carta>.5&&(via_i_tagliati(),via_la_punta());if(volo.carretto?.visible){const b=new THREE.Box3().setFromObject(volo.carretto);if([b.min.x,b.max.x].some(x=>Math.abs(V(x,b.max.y,(b.min.z+b.max.z)/2).project(cam).x)>.9))volo.carretto.visible=false}}
+ else return R.render(S,cam);
+ const a=salta?1:1-Math.pow(fase==='officina'?.004:.00001,dt);salta=false;occhio.lerp(c.e,a);mira.lerp(c.m,a);/* anche mentre la ripresa insegue */if((fase==='volo'||fase==='urto')&&volo&&!volo.rotto){const q={e:occhio.clone(),m:mira.clone()};tutto_dentro(q);occhio.copy(q.e);mira.copy(q.m)}cam.position.copy(occhio);if(scossa>.01){cam.position.x+=(Math.random()-.5)*scossa*.6;cam.position.y+=(Math.random()-.5)*scossa*.6;scossa*=Math.pow(.02,dt)}
+ /* il sole segue l'uovo: la sua ombra c'e' sempre, anche giu' nel burrone */
+ sole.target.position.copy(U.G.position);sole.position.copy(U.G.position).add(V(...L.sole));sole.target.updateMatrixWorld();cam.lookAt(mira);R.render(S,cam)};
 R.setAnimationLoop(ciclo);
 /* pagina nascosta: non si disegna */
 document.addEventListener('visibilitychange',()=>{prima=performance.now();R.setAnimationLoop(document.hidden?null:ciclo)});
-window.__uovo={stato:()=>({fase,liv,scelte:[...scelte],bene:U.riuscito}),
+window.__uovo={durata_slitta:()=>LIVELLI[3].dura,stato:()=>({fase,liv,scelte:[...scelte],bene:U.riuscito,colpi:volo?.colpi||0,urto:volo?.urto?punto_urto.toArray():null,rotto:!!volo?.rotto,gocce:vero_.gocce}),
  /* quanto il punto piu' basso dell'uovo protetto sta sopra il terreno (negativo = sottoterra); lo legge prova-sospesi.py */
- fondo(){if(!U.corpo.visible)return 99;const b=new THREE.Box3().setFromObject(U.G,true),x=(b.min.x+b.max.x)/2,z=(b.min.z+b.max.z)/2;return b.min.y-(LIVELLI[liv].slitta?LIVELLI[liv].arrivo.y-1.25-.63:quota(x,z,U.G.position.y+1))},
- async vai(i,s=[],via){intro_vista=true;if(presenta||!$('#avvio').hidden)fine_intro();liv=i;await carica();s.forEach(scegli);if(via)lancia()}};
+ fondo(){if(!U.corpo.visible)return 99;U.G.updateMatrixWorld(true);return new THREE.Box3().setFromObject(U.G,true).min.y-(LIVELLI[liv].fondo||0)},
+ /* di quanto le protezioni e l'uovo entrano nelle cose ferme: un raggio dal centro dell'uovo a ogni punto della figura; lo legge prova-compenetrazioni.py */
+ dentro(){if(!U.corpo.visible||!mondo.children.length)return[];U.G.updateMatrixWorld(true);mondo.updateMatrixWorld(true);const solidi=[];mondo.traverse(o=>{if(!o.isMesh||o.userData.aria)return;for(let q=o;q;q=q.parent)if(!q.visible)return;solidi.push(o)});
+  const c=U.G.position.clone(),v=V(),esito={},ray=new THREE.Raycaster();U.G.traverse(m=>{if(!m.isMesh||m.userData.aria)return;for(let q=m;q;q=q.parent)if(!q.visible)return;const P=m.geometry.attributes.position,passo=Math.max(1,Math.floor(P.count/40));
+   for(let i=0;i<P.count;i+=passo){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);const d=v.clone().sub(c),l=d.length();if(l<.05)continue;ray.set(c,d.divideScalar(l));ray.far=l;const h=ray.intersectObjects(solidi,false)[0];
+    if(h&&l-h.distance>.18){let q=m;while(q&&!q.userData.tipo)q=q.parent;let s=h.object;while(s.parent&&s.parent.parent!==mondo)s=s.parent;const k=(q?q.userData.tipo:'uovo')+' in '+(s.name||s.userData.nome||(s===LIVELLI[liv].via?'via':s===LIVELLI[liv].cata?'catapulta':s===LIVELLI[liv].cannone?'cannone':'cosa '+s.parent.children.indexOf(s)));esito[k]=Math.max(esito[k]||0,+(l-h.distance).toFixed(2))}}});
+  return Object.entries(esito)},
+ async vai(i,s=[],via){intro_vista=true;if(presenta||!$('#avvio').hidden)fine_intro();liv=i;await carica();s.forEach(scegli);if(fase==='officina'&&!presenta){posa();stendi_cuscini()}if(via)lancia()}};
 window.__sfondo=()=>{const solo=new THREE.Scene();solo.add(new THREE.Mesh(sfondo.geometry,sfondo.material));R.render(solo,cam);return[R.domElement.toDataURL()]};
-/* ogni cosa visibile con la sua collisione: cose posate solide, terreno e lontananze di sfondo, rottami effetti */
-window.__collisioni={THREE,scene:[S],/* i due pezzi di mura si incastrano ad angolo, come in un muro vero */tocchi:[['muro 1','muro 2']],oggetti:()=>{const l=[],n={};if(U.corpo.visible)l.push({nome:'uovo protetto',tipo:'solido',o:U.G,cam,intero:true,volto:true});else l.push({nome:'uovo rotto',tipo:'sfondo',o:U.G,cam});
+/* ogni cosa visibile con la sua collisione: la tiene il motore fisico (cose ferme con la loro forma vera) */
+window.__collisioni={THREE,scene:[S],tocchi:[['muro 1','muro 2'],['cuscini a terra','uovo protetto']],oggetti:()=>{const l=[],n={};if(U.corpo.visible)l.push({nome:'uovo protetto',tipo:'solido',o:U.G,cam,intero:true,volto:true});else l.push({nome:'uovo rotto',tipo:'sfondo',o:U.G,cam});
  const metti=(nome,tipo,o)=>{n[nome]=(n[nome]||0)+1;l.push({nome:nome+' '+n[nome],tipo,o,cam})};
- for(const g of mondo.children)for(const o of g.children){const b=new THREE.Box3().setFromObject(o),d=b.getSize(V());const terra=o.userData.pavimento||o.userData.aria||o.userData.sfondoScena||d.x>30||b.max.y<.4;let muro=false;o.traverse(m=>{if(/wall_thick/.test(m.name))muro=true});metti(terra?'terreno':muro?'muro':'cosa di scena',terra?'sfondo':'solido',o);const c=l[l.length-1];if((o.userData.vicino||o.userData.sfondoScena)&&!o.userData.aria){let v=true;for(let q=o;q;q=q.parent)v&&=q.visible;const q=new THREE.Box3().setFromObject(o);let a=9,z=-9;for(const x of[q.min.x,q.max.x])for(const y of[q.min.y,q.max.y])for(const w of[q.min.z,q.max.z]){const k=V(x,y,w).project(cam);a=Math.min(a,k.x);z=Math.max(z,k.x)}if(v&&z>-1&&a<1){l.push({nome:'ingombro '+l.length,tipo:'sfondo',o,cam,intero:fase!=='volo',dietro:true})}}}
- for(const o of effetti.children){metti('rottame','effetto',o);if(o.userData.volo&&fase==='carta')l[l.length-1].intero=true}
- if(intruso){metti('uovo che si affaccia','sfondo',intruso.G);metti('ombra che si affaccia','sfondo',intruso.om)}
- for(const o of S.children)if(o!==mondo&&o!==effetti&&o!==U.G&&o!==intruso?.G&&o!==intruso?.om&&!o.isLight&&o!==cam&&o.visible)metti('sfondo e ombre','sfondo',o);
+ for(const g of mondo.children)for(const o of g.children)metti('cosa di scena','sfondo',o);
+ for(const o of vero_.radici.children)metti('rottame','effetto',o);
+ /* cielo, terreno e ombra; polvere, carretto e palloncini in volo */
+ for(const o of S.children)if(o!==mondo&&o!==U.G&&o!==attrezzi&&o!==vero_.radici&&(o.isMesh||o.isSprite))metti('fondale','sfondo',o);
+ for(const o of attrezzi.children)metti(volo&&o===volo.carretto?'carretto':letto&&o===letto.g?'cuscini a terra':o.isSprite?'polvere':'pezzo volato via',volo&&o===volo.carretto||letto&&o===letto.g?'solido':'effetto',o);
+ if(intruso){metti('uovo che si affaccia','effetto',intruso.G);metti('ombra del passante','sfondo',intruso.om)}
  for(const e of['#frase','#bolla','#carta'])if(!$(e).hidden&&$(e).textContent)l.push({nome:e,tipo:'scritta',el:$(e)});
  return l}};
+/* al massimo un passante alla volta (l'uovo che si affaccia); lo conta il controllo di fluidita' */
+const TETTO_NPC=1;
+window.__fluidita={npcVisibili:()=>Math.min(TETTO_NPC,intruso?1:0)};
 window.__realismo={THREE,scene:S,cam,protagonista:()=>U.G};
 carica();
 </script>
